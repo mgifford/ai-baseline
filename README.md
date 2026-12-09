@@ -1,4 +1,4 @@
-# ai-baseline
+# AI Baseline
 
 Shared rules and templates for people who work with AI coding agents. Every project gets the same starting rules, and each person keeps their own private settings repository for personal preferences, machine settings and project notes.
 
