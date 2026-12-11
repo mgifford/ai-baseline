@@ -55,6 +55,14 @@ class Repo:
         return code, out.getvalue()
 
 
+def ignore_the_environment_requirement(test):
+    """These tests assume QUALITY_REQUIRE_TOOLS is unset, so they pass when continuous integration sets it."""
+    patcher = mock.patch.dict(os.environ)
+    patcher.start()
+    test.addCleanup(patcher.stop)
+    os.environ.pop("QUALITY_REQUIRE_TOOLS", None)
+
+
 def without_lychee():
     """Pretend lychee is not on PATH, whatever this machine has."""
     return mock.patch("quality.tools.path_tool", return_value=None)
@@ -72,6 +80,7 @@ class ProfileRun(unittest.TestCase):
         node_tool("markdownlint-cli2")
 
     def setUp(self):
+        ignore_the_environment_requirement(self)
         self.repo = Repo(self)
 
     def profile(self, *extra):
@@ -215,6 +224,7 @@ class LinksInTheProfile(unittest.TestCase):
         path_tool("lychee", "see https://lychee.cli.rs/guides/getting-started/")
         node_tool("cspell")
         node_tool("markdownlint-cli2")
+        ignore_the_environment_requirement(self)
         repo = Repo(self)
         repo.write("new.md", "# New\n\nSee [the other page](missing.md).\n")
         code, out = repo.run("--profile", "markdown", "--changed-from", "main", "--offline")
@@ -225,6 +235,7 @@ class LinksInTheProfile(unittest.TestCase):
 
 class PrintConfig(unittest.TestCase):
     def setUp(self):
+        ignore_the_environment_requirement(self)
         self.repo = Repo(self)
 
     def show(self, *extra):
