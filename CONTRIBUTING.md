@@ -24,7 +24,7 @@ If you encounter barriers to contributing, contact the maintainers to discuss al
 
 ## Getting started
 
-AI Baseline is currently a documentation-only repository. No programming environment, AI subscription or additional dependencies are required.
+AI Baseline is mostly documents. To edit them you need no programming environment, AI subscription or additional dependencies. The optional documentation checks need Node 22.18 or later and `npm ci`.
 
 To work locally, install Git and use a Markdown editor of your choice.
 
@@ -50,6 +50,11 @@ Review the [README](README.md) and relevant documents before proposing changes.
 | `PROVENANCE.md` | Originality, attribution and AI disclosure |
 | `HANDOFF_NOTE_TEMPLATE.md` | Structured task handoff notes |
 | `TEMPLATE.md` | Reusable reflection template |
+| `SECURITY.md` | How to report a security concern |
+| `LICENSES/` | License texts for files not covered by `LICENSE` |
+| `package.json`, `package-lock.json` | Pinned Node tools for the optional documentation checks |
+| `quality/` | The optional documentation checks, their shared configuration, word lists, fixtures and tests (see `quality/README.md`) |
+| `cspell.json`, `.markdownlint-cli2.jsonc`, `lychee.toml` | This repository's own settings for those checks |
 
 Keep guidance in its appropriate document. Avoid duplicating instructions across files.
 
@@ -104,7 +109,7 @@ Do not include confidential information, credentials, client data or unpublished
 
 ## Testing and verification
 
-This repository does not currently have an automated test suite. Verification requirements should be proportionate to the proposed change.
+The documents have no automated test. The optional checks under `quality/` have a Python test suite: after `npm ci`, run `python3 -m unittest discover -s quality/tests -t .`. The link tests also need the `lychee` program on your `PATH`. A test that needs a tool you do not have is skipped and says why. Set `QUALITY_REQUIRE_TOOLS=1` to make a missing tool fail instead, so a skipped check is never read as a passed one. Verification requirements should be proportionate to the proposed change.
 
 Before submitting changes:
 
@@ -190,7 +195,7 @@ We encourage collaboration with other open source projects and standards communi
 
 ## Licensing and attribution
 
-Contributions must be compatible with the project's [AGPL-3.0-or-later license](LICENSE).
+Contributions must be compatible with the project's [AGPL-3.0-or-later license](LICENSE). Files marked `SPDX-License-Identifier: CC0-1.0` are the exception: contributions to them are made under [CC0-1.0](LICENSES/CC0-1.0.txt).
 
 Respect third-party licenses, intellectual property rights and attribution requirements. Identify the origin of externally sourced material and follow the repository's provenance requirements.
 

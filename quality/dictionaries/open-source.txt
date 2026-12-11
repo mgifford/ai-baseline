@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: CC0-1.0
+# List: open-source
+# Provenance: Words that cspell 10.7.0 with en-CA reported as unknown in the non-data Markdown of the ai-home repository (commit 2ae4ab4) and in the quality-infrastructure proposal, kept only when they are real names or terms. Written by hand on 2026-12-11; no other word list was copied.
+# Review: add a word only when it is a real name or term. Never add a misspelling to pass a check.
+# Format: one lowercase word per line, sorted, no duplicates (tested by quality/tests/test_dictionaries.py).
+autostash
+autostashed
+hardlinks
+lockfiles
+mktemp
+pytest
+rebaseline
+rebaselined
+shellcheck
+stdlib
+unpushed

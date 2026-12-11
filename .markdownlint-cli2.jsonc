@@ -1,0 +1,6 @@
+{
+  // The shared baseline as it is. This repository makes no local rule changes.
+  "config": { "extends": "quality/config/markdownlint/baseline.jsonc" },
+  // Fixtures hold deliberately invalid Markdown for the tests in quality/tests.
+  "ignores": ["node_modules/**", "quality/fixtures/**"]
+}

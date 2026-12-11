@@ -1,0 +1,274 @@
+{
+  "_provenance": "SYNTHESIZED on 2026-12-11 by Claude Code. Not recorded from a real Lychee run: the sandbox this was written in could not make faithful HTTPS requests (see README.md in the folder above). The layout follows what Lychee 0.24.2 was observed to write for other statuses. The status code field for rejected statuses, the wording of the text field and the layout of redirect and timeout entries are assumptions and must be re-recorded.",
+  "total": 15,
+  "unique": 15,
+  "successful": 0,
+  "unknown": 0,
+  "unsupported": 0,
+  "timeouts": 1,
+  "redirects": 2,
+  "remaps": 0,
+  "excludes": 0,
+  "errors": 12,
+  "cached": 1,
+  "success_map": {},
+  "error_map": {
+    "docs/page.md": [
+      {
+        "url": "https://example.com/missing",
+        "status": {
+          "text": "Rejected status code (this depends on your \"accept\" configuration): Not Found",
+          "code": 404
+        },
+        "span": {
+          "line": 3,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      },
+      {
+        "url": "https://example.com/gone",
+        "status": {
+          "text": "Rejected status code (this depends on your \"accept\" configuration): Gone",
+          "code": 410
+        },
+        "span": {
+          "line": 4,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      },
+      {
+        "url": "https://example.com/private",
+        "status": {
+          "text": "Rejected status code (this depends on your \"accept\" configuration): Unauthorized",
+          "code": 401
+        },
+        "span": {
+          "line": 5,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      },
+      {
+        "url": "https://example.com/forbidden",
+        "status": {
+          "text": "Rejected status code (this depends on your \"accept\" configuration): Forbidden",
+          "code": 403
+        },
+        "span": {
+          "line": 6,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      },
+      {
+        "url": "https://example.com/busy",
+        "status": {
+          "text": "Rejected status code (this depends on your \"accept\" configuration): Too Many Requests",
+          "code": 429
+        },
+        "span": {
+          "line": 7,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      },
+      {
+        "url": "https://example.com/broken",
+        "status": {
+          "text": "Rejected status code (this depends on your \"accept\" configuration): Internal Server Error",
+          "code": 500
+        },
+        "span": {
+          "line": 8,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      },
+      {
+        "url": "https://example.com/maintenance",
+        "status": {
+          "text": "Rejected status code (this depends on your \"accept\" configuration): Service Unavailable",
+          "code": 503
+        },
+        "span": {
+          "line": 9,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      },
+      {
+        "url": "https://example.com/teapot",
+        "status": {
+          "text": "Rejected status code (this depends on your \"accept\" configuration): I'm a teapot",
+          "code": 418
+        },
+        "span": {
+          "line": 10,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      },
+      {
+        "url": "https://example.com/cached-missing",
+        "status": {
+          "text": "404 Not Found (cached)",
+          "code": 404
+        },
+        "span": {
+          "line": 11,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      },
+      {
+        "url": "https://example.com/code-beats-text",
+        "status": {
+          "text": "Network error: connection reset",
+          "code": 404
+        },
+        "span": {
+          "line": 12,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      },
+      {
+        "url": "https://example.com/new-kind-of-status",
+        "status": {
+          "text": "Something this adapter has not seen",
+          "details": "Something this adapter has not seen"
+        },
+        "span": {
+          "line": 13,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      },
+      {
+        "url": "file:///repo/docs/odd.md",
+        "status": {
+          "text": "Unreadable input",
+          "details": "Unreadable input"
+        },
+        "span": {
+          "line": 14,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      }
+    ]
+  },
+  "timeout_map": {
+    "docs/page.md": [
+      {
+        "url": "https://example.com/slow",
+        "status": {
+          "text": "Timeout",
+          "details": "Request timed out"
+        },
+        "span": {
+          "line": 15,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      }
+    ]
+  },
+  "suggestion_map": {},
+  "redirect_map": {
+    "docs/page.md": [
+      {
+        "url": "http://example.com/old",
+        "status": {
+          "text": "200 OK",
+          "code": 200
+        },
+        "redirects": {
+          "origin": "http://example.com/old",
+          "redirects": [
+            {
+              "url": "https://example.com/new",
+              "code": 301
+            }
+          ]
+        },
+        "span": {
+          "line": 16,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      },
+      {
+        "url": "https://example.com/campaign",
+        "status": {
+          "text": "200 OK",
+          "code": 200
+        },
+        "redirects": {
+          "origin": "https://example.com/campaign",
+          "redirects": [
+            {
+              "url": "https://example.com/campaign-2027",
+              "code": 302
+            }
+          ]
+        },
+        "span": {
+          "line": 17,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1000000
+        }
+      }
+    ]
+  },
+  "excluded_map": {},
+  "duration": 1,
+  "detailed_stats": true
+}

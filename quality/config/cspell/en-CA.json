@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: CC0-1.0
+// Spelling validity for en-CA: a misspelling fails.
+// Setting only "language": "en-CA" loads no dictionary. The import below loads it from the
+// pinned @cspell/dict-en-ca package (LGPL-3.0, installed by npm ci, never copied here).
+// That dictionary accepts both color and colour, so Canadian preference is a separate layer:
+// see prefer-en-CA.json.
+{
+  "version": "0.2",
+  "import": ["./base.json", "@cspell/dict-en-ca/cspell-ext.json"],
+  "language": "en-CA"
+}

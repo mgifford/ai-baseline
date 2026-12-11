@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 CivicActions
+# SPDX-License-Identifier: CC0-1.0
+#
+# This repository's Lychee settings: a copy of quality/config/lychee/lychee.toml plus the
+# exclusions below. quality/tests/test_links.py checks that the shared lines are still all here.
+
+include_fragments = "anchor-only"
+max_concurrency = 8
+timeout = 20
+max_retries = 1
+retry_wait_time = 2
+max_redirects = 5
+cache = true
+max_cache_age = "1d"
+cache_exclude_status = "429, 500.."
+
+# Test fixtures contain broken links on purpose. Exclusions are regular expressions.
+exclude_path = ["quality/fixtures/", "node_modules/"]

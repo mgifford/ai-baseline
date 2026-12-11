@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: CC0-1.0
+// Preference layer for en-CA: American spellings are flagged in prose so that the check
+// can warn about them. This layer is run separately from en-CA.json and never fails a check,
+// because the en-CA dictionary accepts both spellings (see quality/tests/test_spelling.py).
+//
+// List provenance: written by hand on 2026-12-11 for this repository from the examples in
+// the quality-infrastructure brief (color, behavior, center, defense) and the regular
+// -or/-our and -er/-re patterns. No other word list was copied. quality/tests/test_dictionaries.py
+// checks that every entry is sorted, lowercase, unique, not a known misspelling, and accepted
+// by both the en-US and the en-CA dictionary (so only this layer can flag it).
+// Left out on purpose because they are ambiguous or common technical terms: catalog, dialog,
+// fiber, gray, license, liter, meter, program (fiber and liter are already rejected by the
+// en-CA dictionary, so the validity pass catches them).
+//
+// Not flagged, by the patterns below: fenced code, inline code, block quotations, URLs, email
+// addresses, HTML tags, and identifiers (camelCase, PascalCase, snake_case, ALL_CAPS, name()).
+// Not exempted, so put them in code or add a project exemption to ignoreRegExpList:
+// indented code blocks, kebab-case names such as background-color, bare file names, and
+// product names. A project exempts a product name with its own regular expression, for example
+// "/Color Contrast Analyzer/g".
+{
+  "version": "0.2",
+  "import": ["./en-CA.json"],
+
+  // Only the flagged words should speak in this pass, so the misspelling dictionaries are off.
+  "dictionaries": ["!en-common-misspellings", "!en-gb-common-misspellings"],
+
+  "patterns": [
+    { "name": "baseline-fenced-code", "pattern": "/^[ \\t]*(`{3,}|~{3,})[^\\n]*\\n[\\s\\S]*?^[ \\t]*\\1[ \\t]*$/gm" },
+    { "name": "baseline-inline-code-double", "pattern": "/``(?:(?!``)[^\\n])+``/g" },
+    { "name": "baseline-inline-code", "pattern": "/(`+)[^`\\n]+?\\1/g" },
+    { "name": "baseline-block-quotation", "pattern": "/^[ \\t]*>.*$/gm" },
+    { "name": "baseline-identifier", "pattern": "/\\b[A-Za-z]+(?:[A-Z_][A-Za-z0-9_]*)+(?:\\(\\))?/g" },
+    { "name": "baseline-html-tag", "pattern": "/<\\/?[A-Za-z][^>\\n]*>/g" }
+  ],
+  "ignoreRegExpList": [
+    "baseline-fenced-code",
+    "baseline-inline-code-double",
+    "baseline-inline-code",
+    "baseline-block-quotation",
+    "baseline-identifier",
+    "baseline-html-tag",
+    "Urls",
+    "Email"
+  ],
+
+  "flagWords": [
+    "behavior",
+    "behavioral",
+    "behaviors",
+    "center",
+    "centered",
+    "centering",
+    "centers",
+    "color",
+    "colored",
+    "colorful",
+    "coloring",
+    "colors",
+    "defense",
+    "defenses",
+    "favor",
+    "favorable",
+    "favored",
+    "favoring",
+    "favorite",
+    "favorites",
+    "favors",
+    "flavor",
+    "flavored",
+    "flavors",
+    "honor",
+    "honored",
+    "honoring",
+    "honors",
+    "humor",
+    "labor",
+    "labored",
+    "laboring",
+    "labors",
+    "neighbor",
+    "neighborhood",
+    "neighborhoods",
+    "neighboring",
+    "neighbors",
+    "theater",
+    "theaters"
+  ]
+}

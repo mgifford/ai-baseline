@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: CC0-1.0
+// Shared markdownlint baseline: every default rule, with five decisions (plan step 2.5, and MD060 added by the owner).
+// A repository's .markdownlint-cli2.jsonc extends it:
+//   { "config": { "extends": "path/to/quality/config/markdownlint/baseline.jsonc" } }
+// Rule reference: https://github.com/DavidAnson/markdownlint/blob/main/doc/Rules.md
+{
+  "default": true,
+
+  // Line length: URLs, tables and generated text make a limit noise, not help.
+  "MD013": false,
+
+  // Duplicate headings: only siblings clash, so "Notes" can appear under two sections.
+  "MD024": { "siblings_only": true },
+
+  // Raw HTML: avoided, except for elements that Markdown has no syntax for.
+  "MD033": { "allowed_elements": ["br", "details", "kbd", "sub", "summary", "sup"] },
+
+  // Images need alternate text. Automation cannot judge whether the text is good.
+  "MD045": true,
+
+  // Table pipe spacing (MD060) checks only how the pipes are written in the source, so the shown table is the same, and it would churn unchanged files (124 of 178 findings in a dry run on 41 files).
+  "MD060": false
+}
