@@ -7,6 +7,8 @@ the "lint" help of the pinned cspell. The report format is the one written by th
 @cspell/cspell-json-reporter package that cspell installs with itself.
 """
 import os
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -80,3 +82,37 @@ def words(issues, path, flagged=None):
         issue["text"].lower() for issue in issues
         if issue["file"] == str(path) and (flagged is None or issue["flagged"] == flagged)
     }
+
+
+class GitRepo:
+    """A throwaway git repository for tests. Commits are made with a fixed test identity."""
+
+    def __init__(self, test, branch="main"):
+        self.tmp = tempfile.TemporaryDirectory()
+        test.addCleanup(self.tmp.cleanup)
+        self.path = os.path.realpath(self.tmp.name)
+        self.git("init", "-q", "-b", branch)
+
+    def git(self, *args):
+        done = subprocess.run(
+            ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+            + list(args), cwd=self.path, check=True, capture_output=True)
+        return done.stdout.decode("utf-8", "replace")
+
+    def write(self, name, text="# Title\n\nText.\n"):
+        path = os.path.join(self.path, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def remove(self, name):
+        os.remove(os.path.join(self.path, name))
+
+    def commit(self, message="change"):
+        """Stage everything and commit. Returns the new commit's SHA."""
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", message)
+        return self.sha()
+
+    def sha(self, ref="HEAD"):
+        return self.git("rev-parse", ref).strip()
