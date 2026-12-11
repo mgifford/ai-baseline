@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: 2026 CivicActions
+// SPDX-License-Identifier: CC0-1.0
+// Programs that npm does not install, pinned by version and SHA-256 (owner decisions P2 and P3).
+// quality/install_tool.py downloads the asset for this machine, refuses it unless the digest below
+// matches, and extracts only the named program. Digests were read from GitHub's release metadata
+// on 2026-12-11; the macOS Lychee digest was also computed locally in Phase 2. To upgrade, change
+// the version, URLs and digests together after reading the release notes.
+{
+  "lychee": {
+    "version": "0.24.2",
+    "member": "lychee",
+    "assets": {
+      "linux-x86_64": {
+        "url": "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a"
+      },
+      "darwin-arm64": {
+        "url": "https://github.com/lycheeverse/lychee/releases/download/lychee-v0.24.2/lychee-aarch64-apple-darwin.tar.gz",
+        "sha256": "c9d3740ea2d891854d37116c9fba840f37b6e7c89d330e7db84ac333631c4977"
+      }
+    }
+  },
+  "actionlint": {
+    "version": "1.7.12",
+    "member": "actionlint",
+    "assets": {
+      "linux-x86_64": {
+        "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz",
+        "sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+      },
+      "darwin-arm64": {
+        "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_darwin_arm64.tar.gz",
+        "sha256": "aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f"
+      }
+    }
+  }
+}
