@@ -1,0 +1,8 @@
+{
+  // The baseline plus one local decision. MD060 (table pipe spacing) flags the compact table in
+  // README.md. That is existing text and rewriting it is out of scope, so the rule is off here.
+  // The dry run on ai-home in step 2.9 counts MD060 so the owner can decide for the baseline.
+  "config": { "extends": "quality/config/markdownlint/baseline.jsonc", "MD060": false },
+  // Fixtures hold deliberately invalid Markdown for the tests in quality/tests.
+  "ignores": ["node_modules/**", "quality/fixtures/**"]
+}
