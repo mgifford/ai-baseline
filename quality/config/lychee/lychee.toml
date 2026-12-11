@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 CivicActions
+# SPDX-License-Identifier: CC0-1.0
+#
+# Shared Lychee settings for Markdown link checks. Copy this file to the root of a repository
+# as lychee.toml and add that repository's own exclusions at the end. Lychee has no "extends",
+# so a copy is the supported way to reuse it. Options are documented at
+# https://lychee.cli.rs/guides/config/ and in `lychee --help` (checked against 0.24.2).
+
+# Check that "#heading" anchors exist inside local Markdown files. The default ("none") does
+# not, and a missing anchor would pass silently. Recorded in quality/tests/test_links.py.
+include_fragments = "anchor-only"
+
+# Be gentle with other people's servers: a few requests at a time, a short wait, one retry.
+max_concurrency = 8
+timeout = 20
+max_retries = 1
+retry_wait_time = 2
+max_redirects = 5
+
+# Reuse answers for a day so repeated runs do not hammer the same sites. Temporary failures
+# (rate limiting, server errors) are not stored, so they are asked again next time.
+cache = true
+max_cache_age = "1d"
+cache_exclude_status = "429, 500.."
+
+# Not checked by default and left that way: mailto:, tel: and other non-web schemes are
+# reported as skipped by quality/check_links.py, never as passed. Links inside code spans and
+# code blocks are not checked (include_verbatim is false), so examples can show broken links.

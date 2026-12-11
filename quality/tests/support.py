@@ -36,6 +36,17 @@ def node_tool(name):
     raise unittest.SkipTest(message)
 
 
+def path_tool(name, hint):
+    """Path to a tool on PATH, with the same skip-or-fail policy as node_tool."""
+    path = tools.path_tool(name)
+    if path:
+        return path
+    message = "%s is not installed: %s" % (name, hint)
+    if os.environ.get("QUALITY_REQUIRE_TOOLS") == "1":
+        raise AssertionError(message)
+    raise unittest.SkipTest(message)
+
+
 def node_module_file(relative):
     """A file inside node_modules, with the same skip-or-fail policy as node_tool."""
     path = ROOT / "node_modules" / relative

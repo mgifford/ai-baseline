@@ -107,7 +107,7 @@ Do not include confidential information, credentials, client data or unpublished
 
 ## Testing and verification
 
-The documents have no automated test. The optional checks under `quality/` have a Python test suite: after `npm ci`, run `python3 -m unittest discover -s quality/tests -t .`. Verification requirements should be proportionate to the proposed change.
+The documents have no automated test. The optional checks under `quality/` have a Python test suite: after `npm ci`, run `python3 -m unittest discover -s quality/tests -t .`. The link tests also need the `lychee` program on your `PATH`. A test that needs a tool you do not have is skipped and says why. Set `QUALITY_REQUIRE_TOOLS=1` to make a missing tool fail instead, so a skipped check is never read as a passed one. Verification requirements should be proportionate to the proposed change.
 
 Before submitting changes:
 

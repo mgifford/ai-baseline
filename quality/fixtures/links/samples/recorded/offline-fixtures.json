@@ -1,0 +1,243 @@
+{
+  "total": 14,
+  "unique": 14,
+  "successful": 6,
+  "unknown": 0,
+  "unsupported": 0,
+  "timeouts": 0,
+  "redirects": 0,
+  "remaps": 0,
+  "excludes": 3,
+  "errors": 5,
+  "cached": 0,
+  "success_map": {
+    "quality/fixtures/links/markdown/links-valid.md": [
+      {
+        "url": "file:///repo/quality/fixtures/links/markdown/links-valid.md#section-below",
+        "status": {
+          "text": "200 OK",
+          "code": 200
+        },
+        "span": {
+          "line": 3,
+          "column": 33
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 117667
+        }
+      },
+      {
+        "url": "file:///repo/quality/fixtures/links/markdown/target.md#first-section",
+        "status": {
+          "text": "200 OK",
+          "code": 200
+        },
+        "span": {
+          "line": 4,
+          "column": 38
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 208709
+        }
+      },
+      {
+        "url": "file:///repo/quality/fixtures/links/markdown/target.md",
+        "status": {
+          "text": "200 OK",
+          "code": 200
+        },
+        "span": {
+          "line": 4,
+          "column": 13
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 10791
+        }
+      },
+      {
+        "url": "file:///repo/quality/fixtures/links/markdown/links-valid.md#valid-links",
+        "status": {
+          "text": "200 OK",
+          "code": 200
+        },
+        "span": {
+          "line": 3,
+          "column": 12
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 115959
+        }
+      },
+      {
+        "url": "file:///repo/quality/fixtures/links/markdown/target.md#second-section-1",
+        "status": {
+          "text": "200 OK",
+          "code": 200
+        },
+        "span": {
+          "line": 4,
+          "column": 76
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 195625
+        }
+      },
+      {
+        "url": "file:///repo/quality/fixtures/links/markdown/image.svg",
+        "status": {
+          "text": "200 OK",
+          "code": 200
+        },
+        "span": {
+          "line": 5,
+          "column": 8
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 8917
+        }
+      }
+    ]
+  },
+  "error_map": {
+    "quality/fixtures/links/markdown/missing-anchor.md": [
+      {
+        "url": "file:///repo/quality/fixtures/links/markdown/missing-anchor.md#nowhere",
+        "status": {
+          "text": "Cannot find fragment",
+          "details": "Cannot find fragment"
+        },
+        "span": {
+          "line": 3,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 71542
+        }
+      },
+      {
+        "url": "file:///repo/quality/fixtures/links/markdown/target.md#no-such-section",
+        "status": {
+          "text": "Cannot find fragment",
+          "details": "Cannot find fragment"
+        },
+        "span": {
+          "line": 3,
+          "column": 38
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 138375
+        }
+      }
+    ],
+    "quality/fixtures/links/markdown/missing-target.md": [
+      {
+        "url": "file:///repo/quality/fixtures/links/markdown/no-such-file.md",
+        "status": {
+          "text": "File not found. Check if file exists and path is correct",
+          "details": "File not found. Check if file exists and path is correct"
+        },
+        "span": {
+          "line": 3,
+          "column": 6
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 207375
+        }
+      },
+      {
+        "url": "file:///repo/quality/fixtures/links/markdown/no-such-image.png",
+        "status": {
+          "text": "File not found. Check if file exists and path is correct",
+          "details": "File not found. Check if file exists and path is correct"
+        },
+        "span": {
+          "line": 3,
+          "column": 62
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 4250
+        }
+      }
+    ],
+    "quality/fixtures/links/markdown/invalid-url.md": [
+      {
+        "url": "error:",
+        "status": {
+          "text": "Error building URL for \"http://example.com:99999/\" (Attribute: Some(\"href\")): Cannot parse 'http://example.com:99999/' into a URL: invalid port number",
+          "details": "Cannot parse 'http://example.com:99999/' into a URL: invalid port number"
+        },
+        "span": {
+          "line": 3,
+          "column": 6
+        }
+      }
+    ]
+  },
+  "timeout_map": {},
+  "suggestion_map": {},
+  "redirect_map": {},
+  "excluded_map": {
+    "quality/fixtures/links/markdown/external-only.md": [
+      {
+        "url": "tel:+15551234567",
+        "status": {
+          "text": "Excluded",
+          "details": "This is due to your 'exclude' values"
+        },
+        "span": {
+          "line": 3,
+          "column": 76
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 84
+        }
+      },
+      {
+        "url": "https://example.com/",
+        "status": {
+          "text": "Excluded",
+          "details": "This is due to your 'exclude' values"
+        },
+        "span": {
+          "line": 3,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 500
+        }
+      },
+      {
+        "url": "mailto:someone@example.com",
+        "status": {
+          "text": "Excluded",
+          "details": "This is due to your 'exclude' values"
+        },
+        "span": {
+          "line": 3,
+          "column": 37
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 584
+        }
+      }
+    ]
+  },
+  "duration": {
+    "secs": 0,
+    "nanos": 2092375
+  },
+  "detailed_stats": true
+}

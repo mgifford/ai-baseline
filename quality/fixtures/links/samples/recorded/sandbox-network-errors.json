@@ -1,0 +1,99 @@
+{
+  "total": 4,
+  "unique": 4,
+  "successful": 0,
+  "unknown": 0,
+  "unsupported": 0,
+  "timeouts": 0,
+  "redirects": 1,
+  "remaps": 0,
+  "excludes": 1,
+  "errors": 3,
+  "cached": 0,
+  "success_map": {},
+  "error_map": {
+    "ext.md": [
+      {
+        "url": "http://github.com/lycheeverse/lychee",
+        "status": {
+          "text": "Network error: Invalid response data. Server sent malformed response (error sending request for url (http://github.com/lycheeverse/lychee))",
+          "details": "Invalid response data. Server sent malformed response"
+        },
+        "redirects": {
+          "origin": "http://github.com/lycheeverse/lychee",
+          "redirects": [
+            {
+              "url": "https://github.com/lycheeverse/lychee",
+              "code": 301
+            }
+          ]
+        },
+        "span": {
+          "line": 3,
+          "column": 112
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 426766750
+        }
+      },
+      {
+        "url": "http://127.0.0.1:9/",
+        "status": {
+          "text": "Network error: Permission denied - check firewall or proxy settings (error sending request for url (http://127.0.0.1:9/))",
+          "details": "Permission denied - check firewall or proxy settings"
+        },
+        "span": {
+          "line": 3,
+          "column": 161
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 91583
+        }
+      },
+      {
+        "url": "https://github.com/lycheeverse/lychee/blob/main/no-such-file-for-test.md",
+        "status": {
+          "text": "Network error: Invalid response data. Server sent malformed response (error sending request for url (https://github.com/lycheeverse/lychee/blob/main/no-such-file-for-test.md))",
+          "details": "Invalid response data. Server sent malformed response"
+        },
+        "span": {
+          "line": 3,
+          "column": 28
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 374611125
+        }
+      }
+    ]
+  },
+  "timeout_map": {},
+  "suggestion_map": {},
+  "redirect_map": {},
+  "excluded_map": {
+    "ext.md": [
+      {
+        "url": "https://example.org/",
+        "status": {
+          "text": "Excluded",
+          "details": "This is due to your 'exclude' values"
+        },
+        "span": {
+          "line": 3,
+          "column": 1
+        },
+        "duration": {
+          "secs": 0,
+          "nanos": 1542
+        }
+      }
+    ]
+  },
+  "duration": {
+    "secs": 0,
+    "nanos": 631876541
+  },
+  "detailed_stats": false
+}

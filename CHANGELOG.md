@@ -10,6 +10,7 @@ Optional documentation checks and the files that support them. The documents the
 - `SECURITY.md`, `.github/CODEOWNERS` and `.gitignore`: new.
 - `LICENSES/CC0-1.0.txt`: the CC0-1.0 legal code, from the Creative Commons website, for files that other repositories copy.
 - `package.json` and `package-lock.json`: pin `cspell`, `@cspell/dict-en-ca` and `markdownlint-cli2`.
+- `lychee.toml`, `quality/config/lychee/lychee.toml` and `quality/check_links.py`: link checks with Lychee. Missing local files, missing anchors and unreadable addresses fail. Links to other sites are reported with what could not be verified, and links that were not checked are counted as skipped. Lychee is a separate program that `npm ci` does not install.
 
 ## v0.1.0 - 2026-12-08
 
