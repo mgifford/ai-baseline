@@ -53,6 +53,8 @@ Review the [README](README.md) and relevant documents before proposing changes.
 | `SECURITY.md` | How to report a security concern |
 | `LICENSES/` | License texts for files not covered by `LICENSE` |
 | `package.json`, `package-lock.json` | Pinned Node tools for the optional documentation checks |
+| `quality/` | The optional documentation checks, their shared configuration, word lists, fixtures and tests (see `quality/README.md`) |
+| `cspell.json`, `.markdownlint-cli2.jsonc`, `lychee.toml` | This repository's own settings for those checks |
 
 Keep guidance in its appropriate document. Avoid duplicating instructions across files.
 

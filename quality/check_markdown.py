@@ -82,3 +82,18 @@ def check(files, cwd, added=None, config=None):
     if linted != len(files):
         raise ToolError("markdownlint-cli2 linted %d of %d files" % (linted, len(files)))
     return Result(findings, linted)
+
+
+def exit_code(result):
+    return 1 if result.findings else 0
+
+
+def render(result):
+    lines = []
+    for f in result.findings:
+        where = "" if f.line_changed is None else (" [line changed]" if f.line_changed else " [line not changed]")
+        lines.append("FAIL  %s:%d%s  %s/%s %s%s" % (f.path, f.row, ":%d" % f.col if f.col else "", f.rule, f.name,
+                                                   f.message, where))
+    lines.append("markdown: %d finding(s); %d file(s) passed to markdownlint-cli2 (files that its own configuration "
+                 "ignores are counted but not checked, and it does not say which)" % (len(result.findings), result.linted))
+    return "\n".join(lines)

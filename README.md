@@ -2,7 +2,7 @@
 
 Shared rules and templates for people who work with AI coding agents. Every project gets the same starting rules, and each person keeps their own private settings repository for personal preferences, machine settings and project notes.
 
-The documents need nothing installed. `package.json` and `package-lock.json` pin the Node tools for optional documentation checks on this repository's own files (spelling and Markdown structure). Run `npm ci` only if you want to run those checks.
+The documents need nothing installed. `package.json` and `package-lock.json` pin the Node tools for optional documentation checks on this repository's own files (spelling and Markdown structure). Run `npm ci` only if you want to run those checks. `quality/README.md` says what they check, what they cannot tell you and how to run them.
 
 ## If you are a person
 

@@ -325,6 +325,14 @@ class RunnerWithAStandIn(unittest.TestCase):
         self.assertEqual((result.checked_files, result.excluded_files), (1, ("b.md",)))
         self.assertIn("1 file(s) excluded by the repository's lychee configuration: b.md", check_links.render(result))
 
+    def test_a_long_list_of_excluded_files_is_cut_in_the_text_and_complete_in_the_json(self):
+        names = ["f%d.md" % n for n in range(8)]
+        for name in names:
+            Path(self.dir, name).write_text("# T\n")
+        result = self.run_check(files=names, dump="", report="")
+        self.assertIn("f0.md, f1.md, f2.md, f3.md, f4.md and 3 more", check_links.render(result))
+        self.assertEqual(json.loads(check_links.render_json(result))["excluded_files"], names)
+
     def test_when_everything_is_excluded_lychee_is_not_run_and_the_output_says_so(self):
         result = self.run_check(dump="", report="not json", rc=9)
         self.assertEqual((result.checked_files, result.excluded_files), (0, ("a.md", "b.md")))

@@ -329,8 +329,10 @@ def render(result):
             lines.append("  %s: %s Limit: %s" % (name, CLASSES[name][1], CLASSES[name][2]))
         lines.append("")
     if result.excluded_files:
-        lines.append("note: %d file(s) excluded by the repository's lychee configuration: %s"
-                     % (len(result.excluded_files), ", ".join(result.excluded_files)))
+        shown = result.excluded_files[:5]
+        more = len(result.excluded_files) - len(shown)
+        lines.append("note: %d file(s) excluded by the repository's lychee configuration: %s%s"
+                     % (len(result.excluded_files), ", ".join(shown), " and %d more" % more if more else ""))
     lines.append(_summary(result))
     return "\n".join(lines)
 
