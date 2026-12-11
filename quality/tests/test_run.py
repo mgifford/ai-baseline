@@ -18,7 +18,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from quality import run, tools
+from quality import detect_changes, run, tools
 from quality.tests.support import ROOT, node_tool
 
 CLEAN = "# New\n\nA plain sentence.\n"
@@ -201,7 +201,7 @@ class ProfileRun(unittest.TestCase):
             code, out = self.profile("--locale", "en-CA")
         self.assertEqual(code, 0, out)
         self.assertIn("WARN", out)
-        self.assertIn("spelling: passed (0 failure(s), 1 warning(s))", out)
+        self.assertIn("spelling: warning (0 failure(s), 1 warning(s))", out)  # P7: no longer "passed"
 
     def test_a_run_changes_nothing(self):
         self.repo.write("new.md", "# New\n\nA mispeled wrod and a color.\n")
@@ -231,6 +231,156 @@ class LinksInTheProfile(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("links: failed", out)
         self.assertIn("broken-internal-target", out)
+
+    def test_a_removed_file_is_looked_for_in_unchanged_files_for_local_targets_only(self):
+        from quality.tests.support import path_tool
+        path_tool("lychee", "see https://lychee.cli.rs/guides/getting-started/")
+        node_tool("cspell")
+        node_tool("markdownlint-cli2")
+        ignore_the_environment_requirement(self)
+        repo = Repo(self)
+        repo.git("checkout", "-q", "main")
+        repo.write("target.md", "# Target\n\nHere.\n")
+        repo.write("index.md", "# Index\n\nSee [the target](target.md) and [a site](https://example.invalid/).\n")
+        repo.git("add", "-A")
+        repo.git("commit", "-q", "-m", "pages")
+        repo.git("checkout", "-q", "-b", "remove")
+        os.remove(os.path.join(repo.path, "target.md"))
+        repo.git("add", "-A")
+        repo.git("commit", "-q", "-m", "remove the target")
+        plan = detect_changes.build_plan(repo.path, base="main")
+        links = next(c for c in plan["checks"] if c["id"] == "links")
+        self.assertEqual((links["files"], links["localOnlyFiles"]), ([], ["base.md", "index.md"]))
+        with tempfile.TemporaryDirectory() as out_dir:
+            plan_path = os.path.join(out_dir, "plan.json")
+            with open(plan_path, "w", encoding="utf-8") as handle:
+                json.dump(plan, handle)
+            code, out = repo.run("--profile", "markdown", "--plan", plan_path)
+        self.assertEqual(code, 1, out)
+        self.assertIn("broken-internal-target", out)
+        self.assertNotIn("example.invalid", out.split("== summary ==")[0].split("== links ==")[1].split("links:")[0])
+
+
+class PlanMode(unittest.TestCase):
+    """--plan reads the JSON plan from quality/detect_changes.py; --report and --summary write the results."""
+
+    @classmethod
+    def setUpClass(cls):
+        node_tool("cspell")
+        node_tool("markdownlint-cli2")
+
+    def setUp(self):
+        ignore_the_environment_requirement(self)
+        self.repo = Repo(self)
+        self.out = tempfile.TemporaryDirectory()
+        self.addCleanup(self.out.cleanup)
+
+    def path(self, name):
+        return os.path.join(self.out.name, name)
+
+    def make_plan(self, edit=None, **options):
+        if self.repo.git("status", "--porcelain"):
+            self.repo.git("add", "-A")
+            self.repo.git("commit", "-q", "-m", "change")
+        plan = detect_changes.build_plan(self.repo.path, base="main", **options)
+        if edit:
+            edit(plan)
+        with open(self.path("plan.json"), "w", encoding="utf-8") as handle:
+            json.dump(plan, handle)
+        return plan
+
+    def run_plan(self, *extra):
+        with without_lychee():
+            code, out = self.repo.run("--profile", "markdown", "--plan", self.path("plan.json"),
+                                      "--report", self.path("report.json"), "--summary", self.path("summary.md"), *extra)
+        return code, out
+
+    def report(self):
+        with open(self.path("report.json"), encoding="utf-8") as handle:
+            return json.load(handle)
+
+    def statuses(self):
+        return {c["id"]: c["status"] for c in self.report()["checks"]}
+
+    def test_it_checks_the_planned_files_and_writes_the_report_and_the_summary(self):
+        self.repo.write("new.md", "# New\n\nA mispeled wrod.\n")
+        plan = self.make_plan()
+        code, out = self.run_plan()
+        self.assertEqual(code, 1, out)
+        report = self.report()
+        self.assertEqual((report["result"], report["exitCode"]), ("failed", 1))
+        self.assertEqual(report["commit"], plan["head"])
+        self.assertEqual(report["scope"]["type"], "changed")
+        self.assertEqual(self.statuses(), {"spelling": "failed", "markdown": "passed", "links": "skipped",
+                                           "mermaid": "skipped", "accessibility": "skipped"})
+        self.assertIn("mispeled", {f.get("word") for f in report["findings"]})
+        with open(self.path("summary.md"), encoding="utf-8") as handle:
+            summary = handle.read()
+        self.assertIn("### Failed", summary)
+
+    def test_an_empty_plan_checks_nothing_says_so_and_exits_0(self):
+        self.make_plan()
+        code, out = self.run_plan()
+        self.assertEqual(code, 0, out)
+        self.assertIn("spelling: unchecked (no Markdown file in scope changed)", out)
+        self.assertEqual(self.report()["result"], "unchecked")
+
+    def test_checks_left_out_of_the_plan_are_skipped_with_the_plan_s_reason(self):
+        self.repo.write("new.md", CLEAN)
+        self.make_plan(checks="spelling")
+        code, out = self.run_plan()
+        self.assertEqual(code, 0, out)
+        self.assertIn("Markdown structure: skipped (not selected by the checks input)", out)
+        self.assertEqual(self.statuses()["markdown"], "skipped")
+
+    def test_a_plan_with_another_schema_or_profile_is_an_error(self):
+        for edit in (lambda p: p.update(schemaVersion=2), lambda p: p.update(profile="site")):
+            self.make_plan(edit=edit)
+            code, out = self.run_plan()
+            self.assertEqual(code, 2, out)
+            self.assertIn("plan", out)
+
+    def test_a_plan_cannot_be_combined_with_a_base_or_named_files(self):
+        self.make_plan()
+        for extra in (("--changed-from", "main"), ("base.md",)):
+            code, out = self.run_plan(*extra)
+            self.assertEqual(code, 2, out)
+
+    def test_a_missing_tool_is_an_error_in_the_report_too(self):
+        self.repo.write("new.md", CLEAN)
+        self.make_plan()
+        with without_node_tool("cspell"):
+            code, out = self.run_plan()
+        self.assertEqual(code, 2, out)
+        report = self.report()
+        self.assertEqual((report["result"], report["exitCode"]), ("error", 2))
+        spelling = next(c for c in report["checks"] if c["id"] == "spelling")
+        self.assertIn("cspell is not installed", spelling["reason"])
+
+    def test_a_regional_preference_on_an_added_line_is_a_warning_in_the_report(self):
+        self.repo.write("new.md", "# New\n\nThe color is nice.\n")
+        self.make_plan()
+        code, out = self.run_plan("--locale", "en-CA")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.statuses()["spelling"], "warning")
+        self.assertEqual(self.report()["locale"], "en-CA")
+
+    def test_the_summary_is_appended_to_not_overwritten(self):
+        with open(self.path("summary.md"), "w", encoding="utf-8") as handle:
+            handle.write("earlier step\n")
+        self.make_plan()
+        self.run_plan()
+        with open(self.path("summary.md"), encoding="utf-8") as handle:
+            self.assertTrue(handle.read().startswith("earlier step\n"))
+
+    def test_the_report_also_works_without_a_plan(self):
+        self.repo.write("new.md", CLEAN)
+        with without_lychee():
+            code, out = self.repo.run("--profile", "markdown", "--changed-from", "main",
+                                      "--report", self.path("report.json"))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.report()["scope"]["type"], "changed")
+        self.assertEqual(self.statuses()["spelling"], "passed")
 
 
 class PrintConfig(unittest.TestCase):
