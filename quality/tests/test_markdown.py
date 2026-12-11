@@ -27,6 +27,8 @@ EXPECTED = {
     "lists-marker-invalid.md": {"MD004"},
     "tables-valid.md": set(),
     "tables-invalid.md": {"MD056"},
+    # MD060 checks only how the pipes are spaced in the source; the shown table is the same. Off in the baseline.
+    "tables-pipe-spacing.md": set(),
     "images-valid.md": set(),
     "images-invalid.md": {"MD045"},
     "fences-valid.md": set(),

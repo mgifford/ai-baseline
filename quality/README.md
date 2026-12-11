@@ -124,6 +124,7 @@ release page and compare it with the checksum published there; no other platform
   it does not parse Mermaid, so a broken diagram passes. A repository's own `ignores` setting
   skips a named file, and `markdownlint-cli2` still counts it, so those exclusions are not reported.
   Spelling and links do report their exclusions.
+- The baseline turns off MD060 (table pipe spacing). It checks only how the pipes are written in the source, not the table that is shown.
 - A 404 can be temporary or can be sent only to automated requests. A 401 or 403 usually means
   the check was refused. None of these proves a link is good or bad.
 - Anchors are matched with Lychee's own rules, which can differ from the site that renders the page.
