@@ -37,6 +37,11 @@ local targets only), `--require spelling,markdown,links` (a missing tool becomes
 environment variable `QUALITY_REQUIRE_TOOLS=1` does the same for every check, and makes a test
 that needs a missing tool fail instead of skip. Use it in continuous integration.
 
+For continuous integration, `python3 quality/detect_changes.py --base BASE --output plan.json`
+writes a plan: which files each check reads, and why. `python3 quality/run.py --profile markdown
+--plan plan.json --report report.json --summary summary.md` then runs exactly that plan and
+writes a JSON report and a Markdown summary. The reusable workflow below does both.
+
 Each check also runs alone: `python3 -m quality.check_spelling`, `python3 -m quality.check_links`.
 The checks never write to the files they check, and no command line is read from a configuration file. Online link runs write Lychee's cache file, `.lycheecache`, in the directory you run from, so add it to the repository's `.gitignore` (this one does). Offline runs write nothing.
 
@@ -49,9 +54,12 @@ The checks never write to the files they check, and no command line is read from
 | 2 | At least one check could not run: a required tool is missing, a tool broke or gave a report that does not add up, the base reference does not exist, or the arguments are wrong. An error outranks a failure. |
 
 A check that did not run is never reported as passed. The summary gives each check one status:
-`passed`, `failed`, `error`, `skipped` (an optional tool is not installed) or `unchecked`
-(nothing was left to check, for example because no Markdown file changed or the repository's
-own configuration excludes every file named).
+`passed`, `warning` (only findings that do not fail: the regional preference, or a link that
+answered 404 or 410 or redirects), `unverified` (links to other sites that could not be confirmed either way, such as a
+401, 429 or timeout), `failed`, `error`, `skipped` (an optional tool is not installed or the
+check is not selected) or `unchecked` (nothing was left to check, for example because no
+Markdown file changed or the repository's own configuration excludes every file named).
+`warning` and `unverified` do not change the exit code.
 
 ## Locale and the regional preference
 
@@ -109,9 +117,14 @@ Written and tested with Lychee 0.24.2. The asset used on macOS with Apple silico
 `c9d3740ea2d891854d37116c9fba840f37b6e7c89d330e7db84ac333631c4977`. That value matched the
 digest on the GitHub release, the checksum file published next to the asset and a local
 computation. All three come from the same release, so the match shows the download was not
-corrupted and does not show the release is trustworthy. This repository does not install, pin
-or vendor Lychee. For another platform, take the asset for that platform from the Lychee
-release page and compare it with the checksum published there; no other platform was tried.
+corrupted and does not show the release is trustworthy.
+
+`quality/config/pins.json` pins that version and the SHA-256 of the assets for macOS on Apple
+silicon and for x86_64 Linux, which the reusable workflow uses.
+`python3 quality/install_tool.py lychee --dest DIR` downloads the asset for this machine,
+refuses it unless the SHA-256 matches, extracts only the `lychee` program into `DIR` and checks
+that it reports the pinned version. Put `DIR` on `PATH` yourself. For another platform, take the
+asset from the Lychee release page and compare it with the checksum published there.
 
 ## What the checks cannot tell you
 
@@ -203,6 +216,8 @@ python3 -m unittest discover -s quality/tests -t .
 ```
 
 The tests need only the Python standard library, version 3.9 or later, plus the tools above.
+The workflow tests also run actionlint 1.7.12 if it is installed
+(`python3 quality/install_tool.py actionlint --dest DIR`).
 A test that needs a tool that is not installed is skipped and says why. The link test that
 starts a local web server needs a machine that lets a program listen on a local port and is
 skipped where it does not.

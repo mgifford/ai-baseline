@@ -183,47 +183,61 @@ collaborators only.
 3. `git diff --name-status -z -M <merge-base> <head>`, parsed on NUL bytes. Names with spaces, newlines, quotes or non-ASCII characters pass through unchanged.
 4. Statuses: `A` added, `M` modified, `T` type change (treated as modified), `D` deleted,
    `R<score>` renamed (old and new path, plus similarity), `C<score>` copied. `U`, `X`, `B` or
-   anything else unrecognized makes the plan `full`, naming the status.
+   anything else unrecognized is kept as status `unknown` with its letter, and widens every
+   selected check as a configuration change does (section 6), with a reason naming the letter.
 5. Added line numbers come from `git diff --unified=0` between the same two commits. The
    regional preference needs them.
 6. `--fallback full` (the workflow sets it) turns any error in steps 1 to 4 into a full-scope
-   plan with `scopeReason` naming the error. The report shows that reason as a warning. Without
-   the flag, as on the command line, errors exit 2.
+   plan with `scopeReason` naming the error. The summary's scope line marks the plan
+   `(fallback)` and gives that reason. Without the flag, as on the command line, errors exit 2.
 7. "Empty" is only ever a result, never an error state. An empty change set gives a plan whose
-   checks are `unchecked` with the reason "no Markdown files changed", and the run exits 0. A
+   checks are `unchecked` with the reason "no Markdown file in scope changed", and the run exits 0. A
    `full` plan whose `paths` match no tracked file exits 2, because a full run that checks
    nothing is almost always a misconfigured `paths`.
 
 ### Plan format
 
-The plan is printed in the log before any check runs and is uploaded with the report.
+The plan is printed in the log before any check runs and is uploaded with the report. This
+example was produced by `detect_changes.py` for a repository with three Markdown files, after a
+commit that added `docs/new page.md`, renamed `old-guide.md` to `guide.md`, deleted
+`img/chart.png` and changed `cspell.json`. Commit SHAs are replaced by placeholders.
 
 ```json
 {
   "schemaVersion": 1,
   "profile": "markdown",
   "scope": "changed",
-  "scopeReason": "pull request: changes merged onto the base branch tip",
-  "base": "BASE_SHA", "head": "HEAD_SHA", "mergeBase": "BASE_SHA",
+  "scopeReason": "changes from the merge base eeb3cc98e1c9 to 17b8560c8016",
+  "fallback": false,
+  "base": "BASE_SHA", "head": "HEAD_SHA", "mergeBase": "MERGE_BASE_SHA",
+  "paths": [],
+  "markdownInScope": 3,
   "changes": [
+    {"status": "modified", "path": "cspell.json"},
     {"status": "added", "path": "docs/new page.md"},
-    {"status": "renamed", "path": "guide.md", "oldPath": "old-guide.md", "similarity": 92},
-    {"status": "deleted", "path": "img/chart.png"},
-    {"status": "modified", "path": "cspell.json"}
+    {"status": "renamed", "path": "guide.md", "oldPath": "old-guide.md", "similarity": 88},
+    {"status": "deleted", "path": "img/chart.png"}
   ],
   "checks": [
-    {"id": "spelling", "files": "all", "reasons": ["cspell.json changed"]},
+    {"id": "spelling", "files": ["docs/new page.md", "guide.md", "other.md"],
+     "reasons": ["cspell.json changed, and is configuration that spelling reads", "changed Markdown"]},
     {"id": "markdown", "files": ["docs/new page.md", "guide.md"], "reasons": ["changed Markdown"]},
-    {"id": "links", "files": ["docs/new page.md", "guide.md"], "localOnlyFiles": "all",
-     "reasons": ["changed Markdown", "img/chart.png and old-guide.md were removed: inbound references"]}
+    {"id": "links", "files": ["docs/new page.md", "guide.md"],
+     "reasons": ["changed Markdown", "old-guide.md was removed: inbound references",
+                 "img/chart.png was removed: inbound references"],
+     "localOnlyFiles": ["other.md"]}
   ],
-  "skipped": [{"id": "mermaid", "reason": "not part of profile markdown (Phase 4)"}],
-  "notEvaluated": {"count": 0, "paths": []}
+  "skipped": [{"id": "mermaid", "reason": "not part of profile markdown"},
+              {"id": "accessibility", "reason": "not part of profile markdown"}],
+  "notEvaluated": {"count": 0, "paths": []},
+  "addedLines": {"docs/new page.md": [[1, 3]], "guide.md": [[8, 9]]}
 }
 ```
 
-`"all"` means every tracked Markdown file in `paths`. It is expanded at run time and counted in
-the report.
+Files are always listed by name, so the plan says exactly what each check reads. `files` are
+checked fully (links: online too, unless `external-links` is `false`). `localOnlyFiles` are
+Markdown files that did not change and are checked for local targets only. `addedLines` holds
+the line ranges the regional preference reads.
 
 ## 6. Impact rules for Profile A
 
@@ -231,11 +245,12 @@ the report.
 |---|---|---|
 | Markdown file added, modified, copied, type-changed, or renamed (new path) | spelling, markdown, links | that file; preference warnings on its added lines only |
 | Any file deleted, or renamed away (old path) | links, local targets only | every Markdown file in `paths`: inbound references |
-| `cspell.json`, `.cspell.json`, `cspell.config.*`, `cspell.yaml`, `cspell.yml`, or a file named in the repository's cspell `dictionaryDefinitions` | spelling | every Markdown file in `paths` |
-| `.markdownlint-cli2.*`, `.markdownlint.*` | markdown | every Markdown file in `paths` |
-| `lychee.toml`, `.lycheeignore` | links | every Markdown file; external links only for changed files |
-| `package.json`, `package-lock.json`, anything under `.github/workflows/` (the pinned ai-baseline revision may have moved) | all three | every Markdown file in `paths` |
-| An unrecognized git status, or a detection error under `--fallback full` | all three | every Markdown file in `paths` |
+| `cspell.json`, `.cspell.json`, `cspell.config.*`, `cspell.yaml`, `cspell.yml`, or a file the repository's cspell configuration imports (`import`) or names in `dictionaryDefinitions`, followed through imported files | spelling | every Markdown file in `paths` |
+| `.markdownlint-cli2.*`, `.markdownlint.*`, or a file one of them extends (`extends` or `config.extends`) | markdown | every Markdown file in `paths` |
+| `lychee.toml`, `.lycheeignore` | links | every Markdown file in `paths`, local targets only; external links only for changed files |
+| `package.json`, `package-lock.json`, anything under `.github/workflows/` (the pinned ai-baseline revision may have moved) | all three | every Markdown file in `paths`; links as in the row above |
+| An unrecognized git status | all three | every Markdown file in `paths`; links as in the `lychee.toml` row |
+| A detection error under `--fallback full` | all three | a `full` plan: every Markdown file in `paths`, external links included |
 | Any other file | none | counted under "changed, not evaluated by this profile" |
 
 - Inbound references are found by running the links check, local targets only, over every
@@ -246,6 +261,10 @@ the report.
   request a full run. The table instead lists every file the three tools read. Other files cannot
   change a Markdown result, except as link targets, which the deletion row covers. This is
   decision P4.
+- In ai-baseline itself (the calling repository is the workflow's own repository), a change under
+  `quality/config/` or `quality/dictionaries/`, or to a `.py` file directly in `quality/`, widens
+  all three checks with the reason "is part of the checks themselves". Tests, fixtures and
+  documentation under `quality/` do not. In any other repository these paths mean nothing special.
 
 ## 7. Report
 
@@ -434,9 +453,19 @@ on its pull request. Later stops, unchanged from the plan, need the owner each t
 - Whether job outputs are still set when the called job fails. GitHub does not say. The summary
   and the artifact do not depend on it.
 - That setup-python still offers 3.9 for ubuntu-24.04 (3.9 is past its end of life).
-- The Lychee and actionlint digests were read from GitHub's release metadata, not recomputed
-  here. The installer fails closed if either is wrong.
+- The Linux Lychee and actionlint digests were read from GitHub's release metadata, not
+  recomputed here. The installer fails closed if either is wrong. The two macOS arm64 assets
+  were installed through `install_tool.py` on 2026-12-11 and matched their pins.
 - The action SHAs were resolved from the GitHub API, tag to commit, on 2026-12-11.
+- actionlint cannot check D4. Version 1.7.12, and its main branch on 2026-12-11, does not know
+  `job.workflow_repository` or `job.workflow_sha`, so `test_workflows.py` ignores exactly those
+  two messages. Only a real run shows that the D4 checkout works.
+
+Found while building, and handled:
+
+- The sandbox's proxy cut one download short, and Python's `http.client` returned the short body
+  without an error. The installer refused it but blamed the checksum. It now compares the body
+  with `Content-Length`, retries up to three times and reports an incomplete download.
 
 ## Sources
 

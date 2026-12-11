@@ -2,6 +2,21 @@
 
 What each release changed. A rule removed or changed so that an agent must act differently is a major change. A new file or rule is a minor change. Wording that does not change what an agent does is a patch.
 
+## Unreleased (planned v1.1.0)
+
+Change-aware checks in GitHub Actions. The documents themselves are unchanged. Design and decisions: `quality/docs/phase-3-design.md`.
+
+- `.github/workflows/docs-quality.yml`: new reusable workflow. Other repositories call it pinned to a commit SHA, with `contents: read` only. On a pull request it checks what the pull request changed, and on any other event every Markdown file in scope. It writes a job summary and a report artifact. Inputs and outputs are listed in `quality/README.md`.
+- `.github/workflows/ci.yml`: new. This repository's own checks, on pull requests and manual runs only: the test suite on Python 3.9 with every tool required, and the reusable workflow on this repository's Markdown.
+- `quality/examples/docs-quality-caller.yml`: new, CC0-1.0. A caller workflow to copy.
+- `quality/detect_changes.py` and `quality/impact.py`: new. They read the changes between two commits (renames and names with spaces included) and decide which files each check reads, and why. A changed configuration file that a check reads widens that check to every file in scope.
+- `quality/report.py`: new. The JSON report and the Markdown job summary. Repository text in the summary is escaped.
+- `quality/run.py`: new `--plan`, `--report` and `--summary` options. The text output now says `warning` for a check with only non-failing findings, and `unverified` for links that could not be confirmed, where it used to say `passed`. Exit codes are unchanged.
+- `quality/install_tool.py` and `quality/config/pins.json`: new. Install Lychee 0.24.2 and actionlint 1.7.12 from their release assets, refused unless the SHA-256 matches the pin.
+- `quality/ci.py`: new. The steps the reusable workflow runs: input checks, the choice of base and head, and step outputs from fixed values only.
+- `quality/tests/`: tests for all of the above, including the workflows' permissions, pins, triggers and inputs, and actionlint when it is installed.
+- `cspell.json`: adds `lycheecache`, `lycheeignore`, `lycheeverse` and `mgifford`.
+
 ## v1.0.0 - 2026-12-11
 
 Optional documentation checks and the files that support them. The documents themselves are unchanged.
