@@ -38,7 +38,7 @@ environment variable `QUALITY_REQUIRE_TOOLS=1` does the same for every check, an
 that needs a missing tool fail instead of skip. Use it in continuous integration.
 
 Each check also runs alone: `python3 -m quality.check_spelling`, `python3 -m quality.check_links`.
-The checks never write to the files they check, and no command line is read from a configuration file.
+The checks never write to the files they check, and no command line is read from a configuration file. Online link runs write Lychee's cache file, `.lycheecache`, in the directory you run from, so add it to the repository's `.gitignore` (this one does). Offline runs write nothing.
 
 ## Exit codes
 

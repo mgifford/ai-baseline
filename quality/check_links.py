@@ -255,7 +255,7 @@ def check(files, cwd, added=None, config=None, offline=False, extra_args=(), exe
     if not run:
         return Result([], [], 0, 0, 0, 0, 0, 0, excluded, offline, stamp)
     command = [exe, "--config", config, "--no-progress", "--format", "json", "-v"]
-    command += ["--offline"] if offline else []
+    command += ["--offline", "--cache=false"] if offline else []  # nothing to cache, so write no cache file
     command += list(extra_args) + ["--"] + run
     try:
         done = subprocess.run(command, cwd=str(cwd), capture_output=True, text=True, timeout=1800)

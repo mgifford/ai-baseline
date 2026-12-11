@@ -284,7 +284,9 @@ def fake_lychee(directory, dump="", dump_rc=0, report="", rc=0, stderr=""):
     path = Path(directory) / "lychee"
     path.write_text(textwrap.dedent('''\
         #!%s
-        import sys
+        import json, os, sys
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "argv.log"), "a") as log:
+            log.write(json.dumps(sys.argv[1:]) + "\\n")
         if "--dump-inputs" in sys.argv:
             sys.stdout.write(%r)
             sys.exit(%d)
@@ -319,6 +321,17 @@ class RunnerWithAStandIn(unittest.TestCase):
         result = self.run_check(dump="a.md\nb.md\n", report=CLEAN)
         self.assertEqual((result.checked_files, result.excluded_files), (2, ()))
         self.assertEqual(check_links.exit_code(result), 0)
+
+    def test_an_offline_run_turns_the_cache_off_so_it_writes_no_file_into_the_repository(self):
+        self.run_check(dump="a.md\nb.md\n", report=CLEAN)
+        online = Path(self.dir, "argv.log").read_text().splitlines()[-1]
+        Path(self.dir, "argv.log").unlink()
+        exe = fake_lychee(self.dir, dump="a.md\nb.md\n", report=CLEAN)
+        check_links.check(["a.md", "b.md"], self.dir, config=self.config, exe=exe, offline=True)
+        offline = Path(self.dir, "argv.log").read_text().splitlines()[-1]
+        self.assertNotIn("--cache=false", json.loads(online))
+        self.assertIn("--offline", json.loads(offline))
+        self.assertIn("--cache=false", json.loads(offline))
 
     def test_a_file_the_configuration_excludes_is_named_not_silently_dropped(self):
         result = self.run_check(dump="a.md\n", report=CLEAN)
@@ -411,7 +424,7 @@ class OfflineWithLychee(unittest.TestCase):
 
     def run_check(self, names, config=SHARED, **options):
         files = [MARKDOWN + name for name in names]
-        return check_links.check(files, ROOT, config=config, offline=True, extra_args=["--cache=false"], **options)
+        return check_links.check(files, ROOT, config=config, offline=True, **options)
 
     def test_every_fixture_gets_the_expected_classes(self):
         before = fixture_digest()
@@ -443,7 +456,7 @@ class OfflineWithLychee(unittest.TestCase):
 
     def test_the_repository_configuration_excludes_fixtures_and_the_result_says_so(self):
         result = check_links.check([MARKDOWN + "missing-target.md"], ROOT, config=ROOT / "lychee.toml",
-                                   offline=True, extra_args=["--cache=false"])
+                                   offline=True)
         self.assertEqual((result.checked_files, result.excluded_files), (0, (MARKDOWN + "missing-target.md",)))
         self.assertEqual(result.findings, [])
 
@@ -455,11 +468,17 @@ class OfflineWithLychee(unittest.TestCase):
         self.assertEqual(classes(result), [], "this is why the shared configuration sets include_fragments")
         self.assertEqual(classes(self.run_check(["missing-anchor.md"])), ["broken-internal-anchor"] * 2)
 
+    def test_an_offline_run_leaves_no_cache_file_behind(self):
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, "page.md").write_text("# Page\n\n[home](#page)\n")
+            result = check_links.check(["page.md"], directory, config=SHARED, offline=True)
+            self.assertEqual(result.verified, 1)
+            self.assertEqual(sorted(os.listdir(directory)), ["page.md"])
+
     def test_a_file_name_that_looks_like_an_option_is_still_a_file(self):
         with tempfile.TemporaryDirectory() as directory:
             Path(directory, "-odd.md").write_text("# Odd\n\n[gone](missing.md)\n")
-            result = check_links.check(["-odd.md"], directory, config=SHARED, offline=True,
-                                       extra_args=["--cache=false"])
+            result = check_links.check(["-odd.md"], directory, config=SHARED, offline=True)
         self.assertEqual(classes(result), ["broken-internal-target"])
 
 
