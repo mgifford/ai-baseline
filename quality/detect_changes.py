@@ -16,14 +16,25 @@ run (caches, node_modules) can never count as changes. git behaviour used here i
 https://git-scm.com/docs/git-diff, https://git-scm.com/docs/git-merge-base and
 https://git-scm.com/docs/git-ls-tree.
 """
+import argparse
+import json
 import os
+import posixpath
 import re
 import subprocess
+import sys
 from collections import namedtuple
 
-from quality import gitdiff
+if __package__ in (None, ""):  # started as "python3 quality/detect_changes.py"
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from quality import check_markdown, check_spelling, gitdiff, impact, jsonc  # noqa: E402
+
+SCHEMA_VERSION = 1
 MARKDOWN = (".md",)
+CHANGED = ("added", "modified", "renamed", "copied", "type-changed")
+MAX_LISTED = 50
+MAX_CONFIG_FILES = 20
 STATUS_NAMES = {"A": "added", "M": "modified", "D": "deleted", "T": "type-changed", "R": "renamed", "C": "copied"}
 MAX_PATTERNS = 100
 MAX_PATTERN_LENGTH = 200
@@ -184,3 +195,194 @@ class PathFilter:
         if self.includes and not any(r.match(path) for r in self.includes):
             return False
         return not any(r.match(path) for r in self.excludes)
+
+
+def _show(head, path, cwd):
+    """A file's text in the head commit, or None if it is not there."""
+    code, out, _ = _git(["cat-file", "blob", "%s:%s" % (head, path)], cwd)
+    return out.decode("utf-8", "replace") if code == 0 else None
+
+
+def _local(base_dir, value):
+    """A configuration reference as a repository path, or None for a package name, URL or outside path."""
+    if not isinstance(value, str) or "://" in value or value.startswith(("/", "~")):
+        return None
+    path = posixpath.normpath(posixpath.join(base_dir, value))
+    return None if path.startswith("..") else path
+
+
+def _follow(head, cwd, roots, references):
+    """Every repository file reachable from the root configuration files through references(document)."""
+    seen, queue = set(), [r for r in roots if _show(head, r, cwd) is not None]
+    while queue and len(seen) < MAX_CONFIG_FILES:
+        path = queue.pop(0)
+        if path in seen:
+            continue
+        seen.add(path)
+        text = _show(head, path, cwd)
+        if text is None or not path.endswith((".json", ".jsonc")):
+            continue
+        try:
+            document = jsonc.loads(text)
+        except ValueError:
+            continue
+        for value in references(document) if isinstance(document, dict) else ():
+            target = _local(posixpath.dirname(path), value)
+            if target and target not in seen and _show(head, target, cwd) is not None:
+                queue.append(target)
+    return seen
+
+
+def _cspell_references(document):
+    imports = document.get("import") or []
+    values = [imports] if isinstance(imports, str) else list(imports) if isinstance(imports, list) else []
+    for definition in document.get("dictionaryDefinitions") or []:
+        if isinstance(definition, dict):
+            values.append(definition.get("path"))
+    return values
+
+
+def _markdownlint_references(document):
+    config = document.get("config")
+    values = [document.get("extends")]
+    if isinstance(config, dict):
+        values.append(config.get("extends"))
+    return values
+
+
+def config_dependencies(head, cwd):
+    """Files that the repository's own spelling and markdownlint configuration read, at the head commit.
+
+    Only JSON and JSONC files are followed. A package name or URL is not a repository file and
+    is ignored here; package.json covers packages.
+    """
+    return {
+        "spelling": _follow(head, cwd, check_spelling.REPO_CONFIGS, _cspell_references),
+        "markdown": _follow(head, cwd, check_markdown.REPO_CONFIGS, _markdownlint_references),
+    }
+
+
+def _ranges(lines):
+    ranges = []
+    for n in sorted(lines):
+        if ranges and n == ranges[-1][1] + 1:
+            ranges[-1][1] = n
+        else:
+            ranges.append([n, n])
+    return ranges
+
+
+def _change_dict(change):
+    entry = {"status": change.status, "path": change.path}
+    if change.old_path:
+        entry["oldPath"] = change.old_path
+    if change.similarity is not None:
+        entry["similarity"] = change.similarity
+    if change.status == "unknown":
+        entry["code"] = change.code
+    return entry
+
+
+def build_plan(cwd, head="HEAD", base=None, profile="markdown", checks="", paths="", fallback=False,
+               self_check=False, full_reason=None):
+    """The verification plan as a dict (schemaVersion 1). See quality/docs/phase-3-design.md, section 5.
+
+    base None means a full plan. With fallback, a detection error gives a full plan whose
+    scopeReason names the error; without it the error is raised. Either way an invalid head,
+    or a full plan with no Markdown file in scope, raises DetectionError: there is nothing a
+    fallback could check.
+    """
+    path_filter = PathFilter(paths)
+    selected = impact.selected_checks(profile, checks)
+    head_sha = resolve(head, cwd)
+    plan = {"schemaVersion": SCHEMA_VERSION, "profile": profile, "scope": "changed", "scopeReason": "",
+            "fallback": False, "base": None, "head": head_sha, "mergeBase": None, "paths": path_filter.patterns,
+            "markdownInScope": 0, "changes": [], "checks": [], "skipped": impact.not_run(profile, selected),
+            "notEvaluated": {"count": 0, "paths": []}, "addedLines": {}}
+    markdown = markdown_files(head_sha, cwd, path_filter)
+    plan["markdownInScope"] = len(markdown)
+    checks_by_name, not_evaluated = None, []
+    if base is None:
+        plan["scope"] = "full"
+        plan["scopeReason"] = full_reason or "no base was given, so every Markdown file in scope is checked"
+    else:
+        try:
+            base_sha = resolve(base, cwd)
+            mb = merge_base(base_sha, head_sha, cwd)
+            changes = read_changes(mb, head_sha, cwd)
+            checks_by_name, not_evaluated = impact.classify(
+                changes, markdown, selected, config_dependencies(head_sha, cwd), self_check)
+            wanted = {f for entry in checks_by_name.values() for f in entry["files"]}
+            added = {c.path: _ranges(added_lines(mb, head_sha, c, cwd))
+                     for c in changes if c.status in CHANGED and c.path in wanted}
+        except DetectionError as error:
+            if not fallback:
+                raise
+            plan.update(scope="full", fallback=True, scopeReason=(
+                "change detection failed (%s), so every Markdown file in scope is checked instead" % error))
+        else:
+            plan.update(base=base_sha, mergeBase=mb, changes=[_change_dict(c) for c in changes], addedLines=added,
+                        scopeReason="changes from the merge base %s to %s" % (mb[:12], head_sha[:12]))
+    if plan["scope"] == "full":
+        if not markdown:
+            where = "paths %s" % ", ".join(path_filter.patterns) if path_filter.patterns else "this repository"
+            raise DetectionError("no tracked Markdown file matches %s, so a full run would check nothing" % where)
+        checks_by_name = {name: {"files": list(markdown), "reasons": ["full scope"]} for name in selected}
+        if "links" in checks_by_name:
+            checks_by_name["links"]["localOnlyFiles"] = []
+    plan["checks"] = [dict(id=name, **checks_by_name[name]) for name in selected]
+    plan["notEvaluated"] = {"count": len(not_evaluated), "paths": not_evaluated[:MAX_LISTED]}
+    return plan
+
+
+def describe(plan):
+    """The plan as a few lines of text for a log, before any check runs."""
+    lines = ["Plan: profile %s, %s scope%s" % (plan["profile"], plan["scope"], " (fallback)" if plan["fallback"] else ""),
+             "  why: %s" % plan["scopeReason"],
+             "  changed files: %d; Markdown files in scope: %d; changed files no check reads: %d"
+             % (len(plan["changes"]), plan["markdownInScope"], plan["notEvaluated"]["count"])]
+    for check in plan["checks"]:
+        extra = ""
+        if check.get("localOnlyFiles"):
+            extra = ", plus %d for local targets only" % len(check["localOnlyFiles"])
+        shown = ", ".join(repr(f) for f in check["files"][:10])
+        more = " and %d more" % (len(check["files"]) - 10) if len(check["files"]) > 10 else ""
+        lines.append("  %s: %d file(s)%s%s. %s" % (check["id"], len(check["files"]), extra,
+                                                   (": " + shown + more) if shown else "", "; ".join(check["reasons"])))
+    for item in plan["skipped"]:
+        lines.append("  %s: not run (%s)" % (item["id"], item["reason"]))
+    return "\n".join(lines)
+
+
+def main(argv=None, cwd=None):
+    parser = argparse.ArgumentParser(prog="python3 quality/detect_changes.py",
+                                     description="Write the verification plan for a change, as JSON.")
+    parser.add_argument("--base", help="base reference; without it every Markdown file in scope is checked")
+    parser.add_argument("--head", default="HEAD")
+    parser.add_argument("--profile", default="markdown")
+    parser.add_argument("--checks", default="", help="comma-separated subset of the profile's checks")
+    parser.add_argument("--paths", default="", help="globs, one per line; a line starting with ! excludes")
+    parser.add_argument("--fallback", choices=("none", "full"), default="none",
+                        help="full: a detection error gives a full plan that says why, instead of exit 2")
+    parser.add_argument("--self-check", action="store_true", help="files under quality/ count as configuration")
+    parser.add_argument("--output", help="write the JSON here and print a short description instead")
+    args = parser.parse_args(argv)
+    try:
+        plan = build_plan(str(cwd or os.getcwd()), head=args.head, base=args.base, profile=args.profile,
+                          checks=args.checks, paths=args.paths, fallback=args.fallback == "full",
+                          self_check=args.self_check)
+    except (DetectionError, ValueError) as error:
+        print("ERROR: %s" % error, file=sys.stderr)
+        return 2
+    text = json.dumps(plan, indent=2, ensure_ascii=False)
+    if args.output:
+        with open(args.output, "w", encoding="utf-8") as handle:
+            handle.write(text + "\n")
+        print(describe(plan))
+    else:
+        print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

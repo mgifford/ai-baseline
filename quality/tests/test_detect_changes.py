@@ -232,5 +232,148 @@ class Paths(unittest.TestCase):
             dc.PathFilter("a" * 201)
 
 
+
+class Plans(unittest.TestCase):
+    """build_plan: the JSON plan that the run reads. Fallback and "never empty on failure" live here."""
+
+    def setUp(self):
+        self.repo = GitRepo(self)
+        self.repo.write("README.md")
+        self.repo.write("docs/a.md", "# A\n\nOne.\n")
+        self.repo.write("reflections/r.md")
+        self.base = self.repo.commit("base")
+
+    def plan(self, **options):
+        options.setdefault("base", self.base)
+        return dc.build_plan(self.repo.path, **options)
+
+    def check(self, plan, name):
+        return next(c for c in plan["checks"] if c["id"] == name)
+
+    def test_a_changed_scope_plan_names_files_reasons_and_added_lines(self):
+        self.repo.write("docs/a.md", "# A\n\nOne.\nTwo.\n")
+        self.repo.commit("edit")
+        plan = self.plan()
+        self.assertEqual(plan["schemaVersion"], 1)
+        self.assertEqual((plan["scope"], plan["fallback"]), ("changed", False))
+        self.assertEqual(plan["mergeBase"], self.base)
+        self.assertEqual(self.check(plan, "spelling")["files"], ["docs/a.md"])
+        self.assertEqual(plan["addedLines"], {"docs/a.md": [[4, 4]]})
+        self.assertEqual(plan["changes"], [{"status": "modified", "path": "docs/a.md"}])
+        self.assertEqual(plan["markdownInScope"], 3)
+
+    def test_an_empty_change_set_is_a_plan_with_nothing_to_check_not_an_error(self):
+        plan = self.plan()
+        self.assertEqual(plan["scope"], "changed")
+        self.assertEqual(plan["changes"], [])
+        for check in plan["checks"]:
+            self.assertEqual(check["files"], [])
+            self.assertEqual(check["reasons"], ["no Markdown file in scope changed"])
+
+    def test_without_a_base_every_markdown_file_in_paths_is_checked(self):
+        plan = self.plan(base=None, paths="!reflections/**", full_reason="manual run")
+        self.assertEqual(plan["scope"], "full")
+        self.assertEqual(plan["scopeReason"], "manual run")
+        self.assertEqual(self.check(plan, "markdown")["files"], ["README.md", "docs/a.md"])
+        self.assertEqual(self.check(plan, "links")["localOnlyFiles"], [])
+        self.assertEqual(plan["paths"], ["!reflections/**"])
+
+    def test_a_missing_base_is_an_error_without_the_fallback(self):
+        with self.assertRaises(dc.DetectionError):
+            self.plan(base="no-such-branch")
+
+    def test_the_fallback_turns_a_detection_error_into_a_full_plan_that_says_why(self):
+        plan = self.plan(base="no-such-branch", fallback=True)
+        self.assertEqual((plan["scope"], plan["fallback"]), ("full", True))
+        self.assertIn("no-such-branch", plan["scopeReason"])
+        self.assertEqual(self.check(plan, "spelling")["files"], ["README.md", "docs/a.md", "reflections/r.md"])
+
+    def test_the_fallback_also_covers_unrelated_histories(self):
+        self.repo.git("checkout", "-q", "--orphan", "other")
+        self.repo.write("other.md")
+        self.repo.commit("unrelated")
+        plan = self.plan(fallback=True)
+        self.assertEqual(plan["scope"], "full")
+        self.assertIn("no common history", plan["scopeReason"])
+
+    def test_a_full_plan_that_would_check_nothing_is_an_error_even_with_the_fallback(self):
+        for options in ({"base": None}, {"base": "no-such-branch", "fallback": True}):
+            with self.assertRaises(dc.DetectionError) as caught:
+                self.plan(paths="nothing/**", **options)
+            self.assertIn("nothing/**", str(caught.exception))
+
+    def test_an_invalid_head_is_an_error_even_with_the_fallback(self):
+        with self.assertRaises(dc.DetectionError):
+            self.plan(head="no-such-head", fallback=True)
+
+    def test_checks_that_are_not_selected_or_not_in_the_profile_are_listed_as_skipped(self):
+        plan = self.plan(checks="spelling")
+        self.assertEqual([c["id"] for c in plan["checks"]], ["spelling"])
+        self.assertEqual([s["id"] for s in plan["skipped"]], ["markdown", "links", "mermaid", "accessibility"])
+
+    def test_files_that_no_check_reads_are_counted(self):
+        self.repo.write("src/app.py", "print(1)\n")
+        self.repo.commit("code")
+        plan = self.plan()
+        self.assertEqual(plan["notEvaluated"], {"count": 1, "paths": ["src/app.py"]})
+
+    def test_a_word_list_named_by_the_repository_s_cspell_file_widens_spelling(self):
+        self.repo.write("cspell.json", '{"import": ["./config/team.json"]}')
+        self.repo.write("config/team.json", '// comments allowed\n{"dictionaryDefinitions": [{"name": "team", "path": "./team.txt"}]}')
+        self.repo.write("config/team.txt", "alpha\n")
+        base = self.repo.commit("configuration")
+        self.repo.write("config/team.txt", "alpha\nbeta\n")
+        self.repo.commit("new word")
+        plan = self.plan(base=base)
+        self.assertEqual(self.check(plan, "spelling")["files"], ["README.md", "docs/a.md", "reflections/r.md"])
+        self.assertEqual(self.check(plan, "markdown")["files"], [])
+
+    def test_a_file_the_markdownlint_configuration_extends_widens_structure(self):
+        self.repo.write(".markdownlint-cli2.jsonc", '{"config": {"extends": "lint/base.jsonc"}}')
+        self.repo.write("lint/base.jsonc", '{"MD013": false}')
+        base = self.repo.commit("configuration")
+        self.repo.write("lint/base.jsonc", '{"MD013": true}')
+        self.repo.commit("rule change")
+        plan = self.plan(base=base)
+        self.assertEqual(len(self.check(plan, "markdown")["files"]), 3)
+
+
+class CommandLine(unittest.TestCase):
+    def setUp(self):
+        self.repo = GitRepo(self)
+        self.repo.write("a.md")
+        self.base = self.repo.commit("base")
+
+    def run_main(self, *argv):
+        import contextlib
+        import io
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = dc.main(list(argv), cwd=self.repo.path)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_it_prints_the_plan_as_json(self):
+        import json
+        code, out, _ = self.run_main("--base", "main")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["scope"], "changed")
+
+    def test_a_missing_base_exits_2_with_the_reason(self):
+        code, _, err = self.run_main("--base", "no-such-branch")
+        self.assertEqual(code, 2)
+        self.assertIn("no-such-branch", err)
+
+    def test_the_fallback_option_exits_0_with_a_full_plan(self):
+        import json
+        code, out, _ = self.run_main("--base", "no-such-branch", "--fallback", "full")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["scope"], "full")
+
+    def test_a_bad_paths_value_exits_2(self):
+        code, _, err = self.run_main("--paths", "../x")
+        self.assertEqual(code, 2)
+        self.assertIn("..", err)
+
+
 if __name__ == "__main__":
     unittest.main()
