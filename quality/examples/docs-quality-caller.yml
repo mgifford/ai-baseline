@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 CivicActions
+# SPDX-License-Identifier: CC0-1.0
+#
+# Copy to .github/workflows/docs-quality.yml in your repository. Replace REVIEWED_COMMIT_SHA with
+# the full 40-character commit of ai-baseline that you have reviewed (each release names one),
+# and see quality/README.md in ai-baseline ("Reusable workflow") for the other inputs.
+name: Documentation quality
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    uses: mgifford/ai-baseline/.github/workflows/docs-quality.yml@REVIEWED_COMMIT_SHA
+    permissions:
+      contents: read
+    with:
+      profile: markdown

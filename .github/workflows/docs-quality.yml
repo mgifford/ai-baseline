@@ -1,0 +1,169 @@
+# SPDX-FileCopyrightText: 2026 CivicActions
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Reusable documentation checks. Call it pinned to a full commit SHA:
+#   uses: mgifford/ai-baseline/.github/workflows/docs-quality.yml@<40-character SHA>
+# quality/README.md ("Reusable workflow") lists the inputs and outputs, and
+# quality/examples/docs-quality-caller.yml is a caller to copy. Design and reasons:
+# quality/docs/phase-3-design.md.
+#
+# Every input and event field reaches a script through env, never inside a run block, and
+# quality/ci.py validates the inputs before anything is installed.
+name: Documentation quality
+
+on:
+  workflow_call:
+    inputs:
+      profile:
+        description: Which checks to run. The only profile is markdown.
+        type: string
+        required: true
+      locale:
+        description: en-CA, en-US or en-GB. Empty uses the language in the repository's cspell.json, else en-US.
+        type: string
+        required: false
+        default: ""
+      checks:
+        description: Comma-separated subset of the profile's checks (spelling, markdown, links). Empty runs them all.
+        type: string
+        required: false
+        default: ""
+      paths:
+        description: Globs of Markdown files in scope, one per line. A line starting with ! excludes. Empty means every tracked .md file.
+        type: string
+        required: false
+        default: ""
+      external-links:
+        description: Check links to other sites. false checks local files and anchors only.
+        type: boolean
+        required: false
+        default: true
+      report-name:
+        description: Name of the report artifact, 1 to 64 of A-Z a-z 0-9 . _ - and unique within the run.
+        type: string
+        required: false
+        default: docs-quality-report
+      timeout-minutes:
+        description: Job timeout in minutes, 1 to 60.
+        type: number
+        required: false
+        default: 15
+    outputs:
+      result:
+        description: The worst check status, one of error, failed, unverified, warning, passed or unchecked.
+        value: ${{ jobs.check.outputs.result }}
+      exit-code:
+        description: 0, 1 or 2, as quality/run.py exits.
+        value: ${{ jobs.check.outputs.exit-code }}
+      scope:
+        description: changed or full.
+        value: ${{ jobs.check.outputs.scope }}
+      report-name:
+        description: The artifact name used.
+        value: ${{ jobs.check.outputs.report-name }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Documentation quality
+    runs-on: ubuntu-24.04
+    # A value outside 1 to 60 falls back to 15 here; the prepare step then reports it and exits 2.
+    timeout-minutes: ${{ inputs.timeout-minutes >= 1 && inputs.timeout-minutes <= 60 && inputs.timeout-minutes || 15 }}
+    permissions:
+      contents: read
+    outputs:
+      result: ${{ steps.run.outputs.result || 'error' }}
+      exit-code: ${{ steps.run.outputs.exit-code || '2' }}
+      scope: ${{ steps.plan.outputs.scope }}
+      report-name: ${{ steps.prepare.outputs.report-name }}
+    env:
+      QUALITY_PROFILE: ${{ inputs.profile }}
+      QUALITY_LOCALE: ${{ inputs.locale }}
+      QUALITY_CHECKS: ${{ inputs.checks }}
+      QUALITY_PATHS: ${{ inputs.paths }}
+      QUALITY_EXTERNAL_LINKS: ${{ inputs.external-links }}
+      QUALITY_REPORT_NAME: ${{ inputs.report-name }}
+      QUALITY_TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
+    steps:
+      # D4: this repository at the commit the caller pinned. github.* describes the caller, job.* this workflow.
+      - name: Check out ai-baseline at the commit the caller pinned
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: baseline
+          persist-credentials: false
+
+      - name: Check the inputs and the configuration revision
+        id: prepare
+        env:
+          QUALITY_WORKFLOW_SHA: ${{ job.workflow_sha }}
+        run: python3 baseline/quality/ci.py prepare
+
+      # For pull_request this is GitHub's merge commit; depth 2 brings both of its parents.
+      - name: Check out the repository to check
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+          persist-credentials: false
+
+      - name: Plan which files each check reads
+        id: plan
+        working-directory: repo
+        env:
+          QUALITY_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          QUALITY_WORKFLOW_REPOSITORY: ${{ job.workflow_repository }}
+        run: python3 "$GITHUB_WORKSPACE/baseline/quality/ci.py" plan
+
+      - name: Set up Node.js for spelling and Markdown structure
+        if: steps.plan.outputs.needs-node == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: baseline/package-lock.json
+
+      - name: Install cspell and markdownlint-cli2 from the lockfile
+        if: steps.plan.outputs.needs-node == 'true'
+        working-directory: baseline
+        timeout-minutes: 10
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Install Lychee from its pinned release asset
+        if: steps.plan.outputs.needs-lychee == 'true'
+        timeout-minutes: 5
+        run: |
+          python3 baseline/quality/install_tool.py lychee --dest "$RUNNER_TEMP/quality-tools"
+          echo "$RUNNER_TEMP/quality-tools" >> "$GITHUB_PATH"
+
+      - name: Restore Lychee's cache of answers from other sites
+        if: steps.plan.outputs.links-online == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: repo/.lycheecache
+          key: docs-quality-lychee-v1-${{ hashFiles('baseline/quality/config/lychee/lychee.toml', 'repo/lychee.toml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: docs-quality-lychee-v1-${{ hashFiles('baseline/quality/config/lychee/lychee.toml', 'repo/lychee.toml') }}-
+
+      - name: Run the checks
+        id: run
+        working-directory: repo
+        run: python3 "$GITHUB_WORKSPACE/baseline/quality/ci.py" run
+
+      - name: Save Lychee's cache
+        if: always() && steps.plan.outputs.links-online == 'true' && hashFiles('repo/.lycheecache') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: repo/.lycheecache
+          key: docs-quality-lychee-v1-${{ hashFiles('baseline/quality/config/lychee/lychee.toml', 'repo/lychee.toml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Upload the report
+        if: always() && steps.prepare.outputs.report-name != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.prepare.outputs.report-name }}
+          path: ${{ runner.temp }}/docs-quality/
+          retention-days: 7
+          if-no-files-found: warn

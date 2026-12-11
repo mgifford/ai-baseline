@@ -129,6 +129,54 @@ release page and compare it with the checksum published there; no other platform
   the check was refused. None of these proves a link is good or bad.
 - Anchors are matched with Lychee's own rules, which can differ from the site that renders the page.
 
+## Reusable workflow
+
+`.github/workflows/docs-quality.yml` runs the same checks in GitHub Actions for any repository.
+Call it from a job that grants `contents: read`, pinned to a full commit SHA of this repository.
+`quality/examples/docs-quality-caller.yml` is a caller to copy.
+
+```yaml
+jobs:
+  docs:
+    uses: mgifford/ai-baseline/.github/workflows/docs-quality.yml@<40-character SHA>
+    permissions:
+      contents: read
+    with:
+      profile: markdown
+```
+
+| Input | Type | Required | Default | Accepted values |
+|---|---|---|---|---|
+| `profile` | string | yes | none | `markdown` |
+| `locale` | string | no | `""`: the `language` in the repository's `cspell.json`, else `en-US` | `en-CA`, `en-US`, `en-GB` |
+| `checks` | string | no | `""`: every check in the profile | comma-separated subset of `spelling`, `markdown`, `links` |
+| `paths` | string | no | `""`: every tracked `.md` file | one glob per line; a line starting with `!` excludes |
+| `external-links` | boolean | no | `true` | `false` checks local files and anchors only |
+| `report-name` | string | no | `docs-quality-report` | 1 to 64 of `A-Z a-z 0-9 . _ -`, unique within the run |
+| `timeout-minutes` | number | no | `15` | 1 to 60 |
+
+| Output | Values |
+|---|---|
+| `result` | The worst status in the run: `error`, `failed`, `unverified`, `warning`, `passed`, or `unchecked` if no check had anything to check |
+| `exit-code` | `0`, `1` or `2`, as in [Exit codes](#exit-codes) |
+| `scope` | `changed` or `full` |
+| `report-name` | The artifact name used |
+
+- On `pull_request`, only what the pull request changes is checked: changed Markdown files, and
+  every file in scope when a configuration file the checks read has changed. Any other event
+  checks every Markdown file in scope. The job summary and the `scope` output say which, and why.
+- In `paths`, `*` matches within one directory, `**` across directories and `?` one character.
+  `[`, `{`, `..` and a leading `/` are refused rather than ignored.
+- The job summary lists each check's status and up to 50 findings per check. The artifact holds
+  `report.json`, `summary.md` and `plan.json` for 7 days.
+- The workflow checks out this repository at the commit you pinned (`job.workflow_sha`) and
+  reads its shared configuration from there. Your repository's own `cspell.json`,
+  `.markdownlint-cli2.jsonc` and `lychee.toml` take precedence, as they do in a local run.
+- It never writes to your repository, comments on pull requests, reads secrets or runs on a
+  schedule. A private repository can call it if its Actions settings allow public reusable workflows.
+- Lychee and actionlint are installed by `quality/install_tool.py` from the release assets named
+  in `quality/config/pins.json`, and refused unless their SHA-256 matches the pin.
+
 ## Reuse in another repository
 
 Copy what you need and keep the SPDX lines.
