@@ -1,0 +1,8 @@
+# Installed by `npm ci`; the lockfile is the source of truth.
+node_modules/
+
+# Caches written by the optional documentation checks.
+.lycheecache
+.cspellcache
+__pycache__/
+*.pyc

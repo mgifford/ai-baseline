@@ -1,0 +1,19 @@
+{
+  "name": "ai-baseline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pinned tools for the optional documentation checks in AI Baseline",
+  "license": "AGPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mgifford/ai-baseline.git"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "devDependencies": {
+    "@cspell/dict-en-ca": "1.0.69",
+    "cspell": "10.7.0",
+    "markdownlint-cli2": "0.24.2"
+  }
+}

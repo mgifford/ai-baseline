@@ -24,7 +24,7 @@ If you encounter barriers to contributing, contact the maintainers to discuss al
 
 ## Getting started
 
-AI Baseline is currently a documentation-only repository. No programming environment, AI subscription or additional dependencies are required.
+AI Baseline is mostly documents. To edit them you need no programming environment, AI subscription or additional dependencies. The optional documentation checks need Node 22.18 or later and `npm ci`.
 
 To work locally, install Git and use a Markdown editor of your choice.
 
@@ -50,6 +50,9 @@ Review the [README](README.md) and relevant documents before proposing changes.
 | `PROVENANCE.md` | Originality, attribution and AI disclosure |
 | `HANDOFF_NOTE_TEMPLATE.md` | Structured task handoff notes |
 | `TEMPLATE.md` | Reusable reflection template |
+| `SECURITY.md` | How to report a security concern |
+| `LICENSES/` | License texts for files not covered by `LICENSE` |
+| `package.json`, `package-lock.json` | Pinned Node tools for the optional documentation checks |
 
 Keep guidance in its appropriate document. Avoid duplicating instructions across files.
 
@@ -190,7 +193,7 @@ We encourage collaboration with other open source projects and standards communi
 
 ## Licensing and attribution
 
-Contributions must be compatible with the project's [AGPL-3.0-or-later license](LICENSE).
+Contributions must be compatible with the project's [AGPL-3.0-or-later license](LICENSE). Files marked `SPDX-License-Identifier: CC0-1.0` are the exception: contributions to them are made under [CC0-1.0](LICENSES/CC0-1.0.txt).
 
 Respect third-party licenses, intellectual property rights and attribution requirements. Identify the origin of externally sourced material and follow the repository's provenance requirements.
 

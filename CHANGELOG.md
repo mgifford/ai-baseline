@@ -2,6 +2,15 @@
 
 What each release changed. A rule removed or changed so that an agent must act differently is a major change. A new file or rule is a minor change. Wording that does not change what an agent does is a patch.
 
+## Unreleased
+
+Optional documentation checks and the files that support them. The documents themselves are unchanged. The release number is the owner's decision.
+
+- `README.md` and `CONTRIBUTING.md`: the "documents only, nothing to install" sentences now say that the documents need nothing installed and that the optional checks use pinned Node tools. The license section names the CC0-1.0 files and the `@cspell/dict-en-ca` dependency.
+- `SECURITY.md`, `.github/CODEOWNERS` and `.gitignore`: new.
+- `LICENSES/CC0-1.0.txt`: the CC0-1.0 legal code, from creativecommons.org, for files that other repositories copy.
+- `package.json` and `package-lock.json`: pin `cspell`, `@cspell/dict-en-ca` and `markdownlint-cli2`.
+
 ## v0.1.0 - 2026-12-08
 
 First public release, documents only.

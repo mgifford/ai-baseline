@@ -2,7 +2,7 @@
 
 Shared rules and templates for people who work with AI coding agents. Every project gets the same starting rules, and each person keeps their own private settings repository for personal preferences, machine settings and project notes.
 
-This is the documents-only release. There are no scripts to install and nothing to keep up to date. Tools may follow in a later release.
+The documents need nothing installed. `package.json` and `package-lock.json` pin the Node tools for optional documentation checks on this repository's own files (spelling and Markdown structure). Run `npm ci` only if you want to run those checks.
 
 ## If you are a person
 
@@ -47,3 +47,5 @@ Reflections are written by one person for themselves first. Share one only after
 ## License
 
 AGPL-3.0-or-later. Copyright 2026 CivicActions. The full text is in `LICENSE`.
+
+Files meant to be copied into other repositories, such as tool configurations and word lists, carry an `SPDX-License-Identifier: CC0-1.0` line and are dedicated under CC0-1.0 (`LICENSES/CC0-1.0.txt`). `@cspell/dict-en-ca` is LGPL-3.0 and is installed from npm. It is not part of this repository.
