@@ -73,6 +73,36 @@ class WordListHygiene(unittest.TestCase):
                 self.assertEqual([], jsonc.load(CONFIG / "cspell" / (name + ".json")).get("dictionaries", []))
 
 
+class PreferenceListHygiene(unittest.TestCase):
+    """The en-CA preference list only names spellings that a dictionary accepts and a person might use."""
+
+    config = CONFIG / "cspell" / "prefer-en-CA.json"
+
+    def flag_words(self):
+        return jsonc.load(self.config)["flagWords"]
+
+    def test_entries_are_lowercase_sorted_and_unique(self):
+        listed = self.flag_words()
+        self.assertTrue(listed)
+        self.assertEqual(sorted(listed), listed, "not sorted")
+        self.assertEqual(len(set(listed)), len(listed), "duplicate entry")
+        self.assertEqual([w for w in listed if w != w.lower() or " " in w], [])
+
+    def test_no_entry_is_a_common_misspelling(self):
+        self.assertEqual(set(), set(self.flag_words()) & common_misspellings())
+
+    def test_every_entry_is_accepted_by_en_us_and_en_ca(self):
+        # If either dictionary rejected an entry, the validity pass would already catch it,
+        # and the preference list would be redundant or the entry mistaken.
+        with tempfile.TemporaryDirectory() as folder:
+            text = Path(folder) / "entries.md"
+            text.write_text("\n".join("%s" % word for word in self.flag_words()) + "\n")
+            for locale in ("en-US", "en-CA"):
+                with self.subTest(locale=locale):
+                    found = cspell_issues([CONFIG / "cspell" / (locale + ".json")], [text], cwd=folder)
+                    self.assertEqual([], sorted({i["text"] for i in found}))
+
+
 class ListsAreSelectable(unittest.TestCase):
     """One fixture word per list is flagged with its list off and accepted with it on.
 

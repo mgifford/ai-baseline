@@ -39,8 +39,9 @@ VALIDITY = {
 
 # Preference pass for en-CA: American spellings that a Canadian repository would rather not
 # see in new prose. Misspellings and "traveled" are the validity pass's business, not this one.
+# "gray" and "catalog" are in the fixture on purpose: they are ambiguous, so the list leaves them out.
 PREFERRED_AGAINST_IN_US_PROSE = {
-    "color", "center", "behavior", "defense", "catalog", "neighbor", "gray", "theater",
+    "color", "center", "behavior", "defense", "neighbor", "theater",
 }
 
 

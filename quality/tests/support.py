@@ -6,12 +6,11 @@ Tool behaviour used here is documented at https://cspell.org/docs/getting-starte
 the "lint" help of the pinned cspell. The report format is the one written by the
 @cspell/cspell-json-reporter package that cspell installs with itself.
 """
-import json
 import os
-import subprocess
 import unittest
 from pathlib import Path
-from urllib.parse import unquote
+
+from quality import check_spelling, tools
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "quality" / "fixtures"
@@ -19,8 +18,7 @@ CONFIG = ROOT / "quality" / "config"
 NODE_BIN = ROOT / "node_modules" / ".bin"
 
 
-class ToolError(Exception):
-    """A tool did not run or did not produce a readable report. That is not a finding."""
+ToolError = tools.ToolError
 
 
 def node_tool(name):
@@ -53,45 +51,16 @@ def cspell_issues(configs, files, cwd=ROOT):
     """Run cspell with exactly these configuration files and return its issues.
 
     Returns a list of dicts with the keys file (relative to cwd), row, col, text and flagged.
-    "flagged" is true for a word that a flagWords list or a forbidden-words dictionary
-    rejects, and false for a word that is only unknown.
-    Raises ToolError when cspell fails to read a configuration or a file, or checks fewer
-    files than were named, because cspell exits 1 both for findings and for those cases and
-    reports "No files found to check" with zero issues.
+    "flagged" is true for a word that a flagWords list rejects, and false for a word that is
+    only unknown. Raises ToolError when cspell fails, and also when it reads fewer files than
+    were named: cspell exits 1 with no findings when it finds no file, which must not pass.
     """
-    command = [
-        node_tool("cspell"), "lint", "--no-progress", "--no-summary", "--no-config-search",
-        "--reporter", "@cspell/cspell-json-reporter",
-    ]
-    for config in configs:
-        command += ["--config", str(config)]
+    node_tool("cspell")
     files = [os.path.relpath(str(path), str(cwd)) if os.path.isabs(str(path)) else str(path) for path in files]
-    command += files
-    done = subprocess.run(command, cwd=str(cwd), capture_output=True, text=True, timeout=120)
-    if done.returncode not in (0, 1):
-        raise ToolError("cspell exited %d: %s" % (done.returncode, done.stderr.strip()[:400]))
-    try:
-        report = json.loads(done.stdout)
-        result = report["result"]
-    except (ValueError, KeyError):
-        raise ToolError("cspell gave no report: %s %s" % (done.stdout.strip()[:300], done.stderr.strip()[:300]))
-    if result.get("files") != len(files):
-        # cspell exits 1 with "No files found to check" and no errors when every path is ignored.
-        raise ToolError("cspell checked %s of %d files: %s" % (result.get("files"), len(files), done.stderr.strip()[:200]))
-    if result.get("errors"):
-        raise ToolError("cspell reported %s errors: %s" % (result["errors"], json.dumps(report.get("error"))[:300]))
-    issues = []
-    base = os.path.realpath(str(cwd))
-    for item in report["issues"]:
-        path = os.path.realpath(unquote(item["uri"][len("file://"):]))
-        issues.append({
-            "file": os.path.relpath(path, base),
-            "row": item["row"],
-            "col": item["col"],
-            "text": item["text"],
-            "flagged": bool(item.get("isFlagged")),
-        })
-    return issues
+    report = check_spelling.run_cspell(configs, files, cwd)
+    if report.checked != len(files):
+        raise ToolError("cspell read %s of %d files" % (report.checked, len(files)))
+    return report.issues
 
 
 def words(issues, path, flagged=None):
