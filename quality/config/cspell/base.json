@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: CC0-1.0
+// Shared CSpell settings for every locale. A locale file imports this one.
+// Docs: https://cspell.org/docs/Configuration/
+{
+  "version": "0.2",
+
+  // CSpell stops reporting a word after 5 repeats in a file. That would hide a new line
+  // behind old ones, so the cap is raised. The fact is tested in quality/tests/test_spelling.py.
+  "maxDuplicateProblems": 1000,
+
+  // Word lists are defined here and switched on by name in a repository's own cspell.json,
+  // for example "dictionaries": ["baseline-ai-ml"]. None is on by default.
+  "dictionaryDefinitions": [
+    { "name": "baseline-accessibility", "path": "../../dictionaries/accessibility.txt" },
+    { "name": "baseline-ai-ml", "path": "../../dictionaries/ai-ml.txt" },
+    { "name": "baseline-government", "path": "../../dictionaries/government.txt" },
+    { "name": "baseline-open-source", "path": "../../dictionaries/open-source.txt" }
+  ]
+}

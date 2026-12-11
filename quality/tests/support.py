@@ -38,14 +38,26 @@ def node_tool(name):
     raise unittest.SkipTest(message)
 
 
+def node_module_file(relative):
+    """A file inside node_modules, with the same skip-or-fail policy as node_tool."""
+    path = ROOT / "node_modules" / relative
+    if path.exists():
+        return path
+    message = "%s is not installed: run npm ci" % relative
+    if os.environ.get("QUALITY_REQUIRE_TOOLS") == "1":
+        raise AssertionError(message)
+    raise unittest.SkipTest(message)
+
+
 def cspell_issues(configs, files, cwd=ROOT):
     """Run cspell with exactly these configuration files and return its issues.
 
     Returns a list of dicts with the keys file (relative to cwd), row, col, text and flagged.
     "flagged" is true for a word that a flagWords list or a forbidden-words dictionary
     rejects, and false for a word that is only unknown.
-    Raises ToolError when cspell fails to read a configuration or a file, because cspell
-    exits 1 both for findings and for those errors.
+    Raises ToolError when cspell fails to read a configuration or a file, or checks fewer
+    files than were named, because cspell exits 1 both for findings and for those cases and
+    reports "No files found to check" with zero issues.
     """
     command = [
         node_tool("cspell"), "lint", "--no-progress", "--no-summary", "--no-config-search",
@@ -53,7 +65,8 @@ def cspell_issues(configs, files, cwd=ROOT):
     ]
     for config in configs:
         command += ["--config", str(config)]
-    command += [str(path) for path in files]
+    files = [os.path.relpath(str(path), str(cwd)) if os.path.isabs(str(path)) else str(path) for path in files]
+    command += files
     done = subprocess.run(command, cwd=str(cwd), capture_output=True, text=True, timeout=120)
     if done.returncode not in (0, 1):
         raise ToolError("cspell exited %d: %s" % (done.returncode, done.stderr.strip()[:400]))
@@ -62,6 +75,9 @@ def cspell_issues(configs, files, cwd=ROOT):
         result = report["result"]
     except (ValueError, KeyError):
         raise ToolError("cspell gave no report: %s %s" % (done.stdout.strip()[:300], done.stderr.strip()[:300]))
+    if result.get("files") != len(files):
+        # cspell exits 1 with "No files found to check" and no errors when every path is ignored.
+        raise ToolError("cspell checked %s of %d files: %s" % (result.get("files"), len(files), done.stderr.strip()[:200]))
     if result.get("errors"):
         raise ToolError("cspell reported %s errors: %s" % (result["errors"], json.dumps(report.get("error"))[:300]))
     issues = []

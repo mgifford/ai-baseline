@@ -31,7 +31,7 @@ VALIDITY = {
     ("prose-en-CA.md", "en-GB"): set(),
     ("prose-en-US.md", "en-CA"): {"traveled"},
     ("prose-en-US.md", "en-US"): set(),
-    ("prose-en-US.md", "en-GB"): {"behavior", "defense", "traveled", "neighbor"},
+    ("prose-en-US.md", "en-GB"): {"behavior", "defense", "traveled", "neighbor", "theater"},
     ("prose-misspelled.md", "en-CA"): MISSPELLED,
     ("prose-misspelled.md", "en-US"): MISSPELLED,
     ("prose-misspelled.md", "en-GB"): MISSPELLED,
@@ -86,9 +86,9 @@ class DictionaryFacts(unittest.TestCase):
             config = Path(folder) / "alone.json"
             config.write_text(json.dumps({"version": "0.2", "language": "en-CA"}))
             text = Path(folder) / "plain.md"
-            text.write_text("We like the lazy dog.\n")
+            text.write_text("We like to probe how the neighbor walked home.\n")
             found = words(cspell_issues([config], [text], cwd=folder), "plain.md")
-        self.assertTrue({"like", "lazy"} <= found, found)
+        self.assertEqual({"like", "probe", "neighbor", "walked"}, found)
 
     def test_fact_cspell_hides_a_word_after_five_repeats_unless_the_cap_is_raised(self):
         # FACT: maxDuplicateProblems defaults to 5. A new line could hide behind five old ones.
