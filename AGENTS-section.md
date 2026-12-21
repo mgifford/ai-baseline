@@ -8,3 +8,5 @@ Rules for AI agents working in this repository. Project rules elsewhere in this 
 - Keep changes to what the request needs. Ask before removing functionality.
 - Ask the person you are working for before any action others can see: push, open or comment on a pull request or issue, send a message.
 - Optional: record a handoff with `docs/ai/HANDOFF_NOTE_TEMPLATE.md`.
+
+See `docs/ai/SESSION_CONTINUITY.md` when installed for handoff, lessons learned and continue requests. Offer a handoff once at 50% reported context usage or at a milestone if unknown.
