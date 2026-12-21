@@ -44,6 +44,10 @@ Use `TEMPLATE.md` and remove the angle-bracket prompts.
 
 Reflections are written by one person for themselves first. Share one only after checking it for client names, private paths and unpublished work.
 
+## Continuing work across chats
+
+[Session continuity](SESSION_CONTINUITY.md) covers context reminders, private checkpoints and safe restarts. The optional [handoff](skills/handoff-message/SKILL.md), [reflection](skills/lessons-learned/SKILL.md) and [resume](skills/resume-session/SKILL.md) skills use the same guide.
+
 ## License
 
 AGPL-3.0-or-later. Copyright 2026 CivicActions. The full text is in `LICENSE`.

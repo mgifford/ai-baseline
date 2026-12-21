@@ -10,6 +10,15 @@ Use this at the end of non-trivial tasks.
 - Date:
 - Owner:
 
+## Session continuity
+
+- Task identifier, session number and previous handoff:
+- Related reflection, accepted lessons and plan:
+- Checkout, branch, revision and pending changes:
+- Environment, running processes and last verified state:
+- Failed approach, evidence and conditions for retry:
+- Remaining work and first check on resume:
+
 ## What Changed
 
 - Summary of changes:

@@ -4,7 +4,11 @@ What each release changed. A rule removed or changed so that an agent must act d
 
 ## Unreleased (planned v1.1.0)
 
-Change-aware checks in GitHub Actions. The documents themselves are unchanged. Design and decisions: `quality/docs/phase-3-design.md`.
+Added a startup check for prior lessons to this repository and its reusable agent section.
+
+Added optional session continuity skills and restart fields in the handoff template.
+
+Change-aware checks in GitHub Actions (Phase 3). These change no document. Design and decisions: `quality/docs/phase-3-design.md`.
 
 - `.github/workflows/docs-quality.yml`: new reusable workflow. Other repositories call it pinned to a commit SHA, with `contents: read` only. On a pull request it checks what the pull request changed, and on any other event every Markdown file in scope. It writes a job summary and a report artifact. Inputs and outputs are listed in `quality/README.md`.
 - `.github/workflows/ci.yml`: new. This repository's own checks, on pull requests and manual runs only: the test suite on Python 3.9 with every tool required, and the reusable workflow on this repository's Markdown.
