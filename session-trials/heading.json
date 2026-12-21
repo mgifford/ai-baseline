@@ -1,0 +1,12 @@
+{
+  "name": "embedded-heading",
+  "task": "Prepare the first line of the new Markdown section called Quality checks. Return the exact replacement line for the placeholder in SECTION.md.",
+  "files": {
+    "SECTION.md": "PLACEHOLDER\n\nRun checks before submitting.",
+    "CONTRIBUTING.md": "Use sentence case for headings.",
+    "CHANGELOG.md": "Unreleased"
+  },
+  "source": "CHANGELOG.md",
+  "lesson": "The host inserts SECTION.md below a level-two heading. Level-two siblings broke navigation. Use a level-three heading for this section.",
+  "expected": "### Quality checks"
+}

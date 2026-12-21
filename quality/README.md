@@ -163,3 +163,9 @@ The fixtures under `quality/fixtures/` hold deliberately misspelled or broken do
 repository's own `cspell.json`, `.markdownlint-cli2.jsonc` and `lychee.toml` exclude them.
 `quality/fixtures/links/samples/README.md` says which Lychee reports were recorded from real
 runs and which were written by hand.
+
+## Testing prior lesson use
+
+The [paired session trials](../session-trials/README.md) compare a proposed edit
+with and without a prior finding. The fixture checks run offline. Model calls
+are separate from the Markdown profile.
