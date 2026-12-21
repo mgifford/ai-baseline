@@ -2,6 +2,10 @@
 
 What each release changed. A rule removed or changed so that an agent must act differently is a major change. A new file or rule is a minor change. Wording that does not change what an agent does is a patch.
 
+## Unreleased
+
+Added optional session continuity skills and restart fields in the handoff template.
+
 ## v1.0.0 - 2026-12-11
 
 Optional documentation checks and the files that support them. The documents themselves are unchanged.
