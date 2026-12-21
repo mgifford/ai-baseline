@@ -4,6 +4,8 @@ What each release changed. A rule removed or changed so that an agent must act d
 
 ## Unreleased
 
+Added a startup check for prior lessons to this repository and its reusable agent section.
+
 Added optional session continuity skills and restart fields in the handoff template.
 
 ## v1.0.0 - 2026-12-11
