@@ -2,7 +2,7 @@
   "version": "0.2",
   "language": "en-US",
   "import": ["./quality/config/cspell/en-US.json"],
-  "words": ["lycheecache"],
+  "words": ["Gifford", "lycheecache"],
   "ignorePaths": [
     "node_modules/**",
     "package-lock.json",
