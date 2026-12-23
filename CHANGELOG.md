@@ -8,6 +8,8 @@ Added a startup check for prior lessons to this repository and its reusable agen
 
 Added optional session continuity skills and restart fields in the handoff template.
 
+Cleared the findings that this repository's own checks reported on its Markdown. `VERIFICATION.md` uses the en-US spelling "behavior". The prompts in `TEMPLATE.md` are in code spans, because some were read as HTML and did not show on a rendered page. `cspell.json` accepts a surname, and `.markdownlint-cli2.jsonc` has one exception each for `AGENTS-section.md` and `PROVENANCE.md`. The shared baseline is unchanged.
+
 ## v1.0.0 - 2026-12-11
 
 Optional documentation checks and the files that support them. The documents themselves are unchanged.

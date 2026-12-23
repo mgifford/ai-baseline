@@ -1,6 +1,17 @@
 {
-  // The shared baseline as it is. This repository makes no local rule changes.
+  // The shared baseline, with two exceptions, each for one rule in one file.
   "config": { "extends": "quality/config/markdownlint/baseline.jsonc" },
+  "overrides": [
+    // Starts at level 2 on purpose: it is appended to another project's AGENTS.md.
+    { "filter": ["AGENTS-section.md"], "config": { "MD041": false }, "combine": "merge" },
+    // "<tool name>" stays bare: tools that look for unfilled values expect that form.
+    // An override replaces the rule's options, so the baseline's six elements are repeated here.
+    {
+      "filter": ["PROVENANCE.md"],
+      "config": { "MD033": { "allowed_elements": ["br", "details", "kbd", "sub", "summary", "sup", "tool"] } },
+      "combine": "merge"
+    }
+  ],
   // Fixtures hold deliberately invalid Markdown for the tests in quality/tests.
   "ignores": ["node_modules/**", "quality/fixtures/**"]
 }
